@@ -141,6 +141,7 @@ fun TorrentDetailView(
     // and the share link resolve to the right index. Old relative favorites are always nyaa.si.
     val site = NyaaSite.fromUrl(url)
     val shareUrl = if (url.startsWith("http")) url else "${site.baseUrl}$url"
+    val shareMessage = stringResource(R.string.detail_share_message, detail.title, shareUrl)
 
     // The Storage Access Framework lets the user pick where to save the .torrent — local
     // storage or any remote/cloud provider they have on the device — with no storage
@@ -339,7 +340,7 @@ fun TorrentDetailView(
                         onClick = {
                             val sendIntent = Intent().apply {
                                 action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.detail_share_message, detail.title, shareUrl))
+                                putExtra(Intent.EXTRA_TEXT, shareMessage)
                                 type = "text/plain"
                             }
                             val shareIntent = Intent.createChooser(sendIntent, null)
