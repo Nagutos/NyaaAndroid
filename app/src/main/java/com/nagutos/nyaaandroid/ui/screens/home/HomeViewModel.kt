@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 sealed interface HomeUiState {
     data object Loading : HomeUiState
     data class Success(val torrents: List<TorrentUI>) : HomeUiState
-    data class Error(val message: String) : HomeUiState
+    data class Error(val message: String?) : HomeUiState
 }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -198,7 +198,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrents", e)
-                uiState = HomeUiState.Error(e.message ?: "Erreur inconnue")
+                uiState = HomeUiState.Error(e.message)
             }
         }
     }

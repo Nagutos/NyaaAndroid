@@ -99,7 +99,7 @@ fun DetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error
                         )
-                        Text(text = state.message, style = MaterialTheme.typography.bodySmall)
+                        Text(text = state.message ?: stringResource(R.string.error_unknown), style = MaterialTheme.typography.bodySmall)
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(onClick = { viewModel.loadDetail(url) }) {
                             Text(stringResource(R.string.action_retry))

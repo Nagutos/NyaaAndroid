@@ -50,6 +50,7 @@
     <string name="empty_more_results">Plus de résultats à la page %1$d.</string>
     <string name="empty_go_back">Retour à la page précédente</string>
     <string name="empty_no_results">Aucun résultat trouvé pour cette recherche.</string>
+    <string name="error_unknown">Erreur inconnue</string>
     <string name="error_prefix">Erreur : %1$s</string>
 
     <!-- Detail -->

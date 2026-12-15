@@ -26,7 +26,7 @@ import java.io.IOException
 sealed interface DetailUiState {
     data object Loading : DetailUiState
     data class Success(val detail: TorrentDetail) : DetailUiState
-    data class Error(val message: String) : DetailUiState
+    data class Error(val message: String?) : DetailUiState
 }
 
 /**
@@ -59,7 +59,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
                 uiState = DetailUiState.Success(torrentRepository.getDetail(url))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrent detail for $url", e)
-                uiState = DetailUiState.Error(e.message ?: "Erreur de connexion")
+                uiState = DetailUiState.Error(e.message)
             }
         }
     }

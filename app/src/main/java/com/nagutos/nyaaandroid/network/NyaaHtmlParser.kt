@@ -47,7 +47,7 @@ object NyaaHtmlParser {
         // 2. Title and ID
         val titleLinks = cells[1].select("a:not(.comments)")
         val titleElement = titleLinks.last()
-        val title = titleElement?.text() ?: "Inconnu"
+        val title = titleElement?.text() ?: "Unknown"
         val relativeDetail = titleElement?.attr("href") ?: ""
         // Absolute so the detail screen (and favorites) target the right host regardless of
         // which index the row came from.
@@ -123,7 +123,7 @@ object NyaaHtmlParser {
             "6_1" -> "Software - Apps"
             "6_2" -> "Software - Games"
 
-            else -> "Autre"
+            else -> "Other"
         }
     }
 
@@ -141,7 +141,7 @@ object NyaaHtmlParser {
             "2_1" -> "Real Life - Photobooks"
             "2_2" -> "Real Life - Videos"
 
-            else -> "Autre"
+            else -> "Other"
         }
     }
 
@@ -182,7 +182,7 @@ object NyaaHtmlParser {
             ?.let { formatTimestamp(it) } ?: (dateCell?.text()?.trim() ?: "")
 
         return TorrentDetail(
-            title = doc.select("h3.panel-title").first()?.text()?.replace("File details", "")?.trim() ?: "Inconnu",
+            title = doc.select("h3.panel-title").first()?.text()?.replace("File details", "")?.trim() ?: "Unknown",
             category = getRowData("Category"),
             magnetLink = doc.select("a[href^=magnet:]").attr("href"),
             torrentFile = doc.select("a[href$=.torrent]").attr("href"),
