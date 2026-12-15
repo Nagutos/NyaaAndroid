@@ -42,10 +42,7 @@ fun HomeScreen(
     var isInitialQueryProcessed by rememberSaveable(initialQuery) { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     val savedSearches by viewModel.savedSearches.collectAsState()
-    val isFilterActive = viewModel.searchQuery.isNotEmpty() ||
-            viewModel.searchUser != null ||
-            viewModel.searchCategory != "0_0" ||
-            viewModel.currentPage > 1
+    val isFilterActive = !viewModel.isOnIndex
 
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotEmpty() && !isInitialQueryProcessed) {
@@ -62,7 +59,7 @@ fun HomeScreen(
 
     BackHandler(enabled = isFilterActive) {
         // Reset the filter when the back button is pressed
-        viewModel.onSearch("", "0_0")
+        viewModel.resetToIndex()
     }
 
     val state = rememberPullToRefreshState()
@@ -91,11 +88,8 @@ fun HomeScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 actions = {
-                    if (viewModel.searchQuery.isNotEmpty() ||
-                        viewModel.searchCategory != "0_0" ||
-                        viewModel.searchUser != null) {
-
-                        IconButton(onClick = { viewModel.onSearch("", "0_0") }) {
+                    if (isFilterActive) {
+                        IconButton(onClick = { viewModel.resetToIndex() }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_reset))
                         }
                     }
