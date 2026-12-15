@@ -156,8 +156,12 @@ object NyaaHtmlParser {
             val avatarUrl = element.select("div.col-md-2 img").attr("src")
                 .let { if (it.startsWith("//")) "https:$it" else it }
             val user = element.select("div.col-md-2 a").text()
-            val content = element.select("div.comment-content").text()
-            val date = element.select("small[title]").attr("title")
+            // wholeText keeps the line breaks the comment's Markdown relies on.
+            val content = element.selectFirst("div.comment-content")?.wholeText()?.trim() ?: ""
+            // The first timestamp is the post date; an edited comment has a second one.
+            val dateElement = element.selectFirst("small[data-timestamp]")
+            val date = dateElement?.attr("data-timestamp")?.toLongOrNull()
+                ?.let { formatTimestamp(it) } ?: (dateElement?.text() ?: "")
             Comment(user, date, content, avatarUrl)
         }
 
