@@ -96,7 +96,9 @@ fun MarkdownText(
             .usePlugin(CoilImagesPlugin.create(object : CoilImagesPlugin.CoilStore {
                 override fun load(drawable: AsyncDrawable): ImageRequest {
                     return ImageRequest.Builder(context)
-                        .data(drawable.destination)
+                        // Every image goes through here, whatever its syntax (Markdown, reference
+                        // or HTML <img>), so none can reach a third-party host directly.
+                        .data(proxifyImageUrl(drawable.destination))
                         .crossfade(true)
                         .placeholder(R.drawable.markdown_image_placeholder)
                         .error(R.drawable.markdown_image_placeholder)
@@ -207,7 +209,7 @@ fun FullScreenImageDialog(url: String, onDismiss: () -> Unit) {
         ) {
             ZoomableAsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(url)
+                    .data(proxifyImageUrl(url))
                     .crossfade(true)
                     .build(),
                 contentDescription = stringResource(R.string.cd_zoom),
@@ -284,16 +286,9 @@ fun sanitizeNyaaMarkdown(input: String): String {
     if (input.isBlank()) return ""
 
     // Flatten [![alt](img)](link) -> ![alt](img) so the image renders instead of a bare link
-    val textWithoutImageLinks = input.replace(Regex("\\[\\!\\[(.*?)\\]\\((.*?)\\)\\]\\((.*?)\\)"), "![$1]($2)")
+    val text = input.replace(Regex("\\[\\!\\[(.*?)\\]\\((.*?)\\)\\]\\((.*?)\\)"), "![$1]($2)")
 
-    // Route every description image through the same image proxy Nyaa's web UI uses, so the
-    // device never connects directly to an arbitrary third-party host (which would leak the
-    // user's IP and could load over plain HTTP). Only image URLs are rewritten, never links.
-    val textWithProxiedImages = textWithoutImageLinks.replace(Regex("!\\[(.*?)\\]\\((.*?)\\)")) { match ->
-        "![${match.groupValues[1]}](${proxifyImageUrl(match.groupValues[2])})"
-    }
-
-    val lines = textWithProxiedImages.split("\n")
+    val lines = text.split("\n")
     val finalOutput = mutableListOf<String>()
     var i = 0
 
