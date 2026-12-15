@@ -29,6 +29,9 @@ import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.TorrentUI
 import com.nagutos.nyaaandroid.ui.helpers.simpleVerticalScrollbar
 
+/** Nyaa answers 403 past this page. */
+private const val MAX_PAGE = 100
+
 @Composable
 fun TorrentList(
     torrents: List<TorrentUI>,
@@ -94,6 +97,7 @@ fun TorrentList(
 
                 IconButton(
                     onClick = onNext,
+                    enabled = currentPage < MAX_PAGE,
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next))
