@@ -52,7 +52,10 @@ android {
             // R8/minification left off: this app relies on reflection (Retrofit) and
             // Jsoup/Markwon; enabling it needs keep rules and its own testing pass.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // Left unset without a keystore, so the release APK is built unsigned.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
