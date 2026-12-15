@@ -113,7 +113,7 @@ class HomeViewModel(
     ) {
         viewModelScope.launch {
             repository.insertSavedSearch(
-                SavedSearch(label = label, query = query, category = category)
+                SavedSearch(label = label, query = query, category = category, sort = sort, order = order)
             )
         }
     }

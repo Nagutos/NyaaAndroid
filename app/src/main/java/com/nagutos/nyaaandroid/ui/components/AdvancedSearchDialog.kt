@@ -313,6 +313,8 @@ fun AdvancedSearchDialog(
                             onClick = {
                                 query = saved.query
                                 selectedCategory = saved.category.ifBlank { "0_0" }
+                                selectedSort = saved.sort
+                                isDescending = saved.order != "asc"
                             },
                             label = { Text(saved.label) },
                             leadingIcon = {
