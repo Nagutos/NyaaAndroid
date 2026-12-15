@@ -13,7 +13,7 @@ fun FavoriteTorrent.toTorrentUI(): TorrentUI {
         date = this.date,
         seeders = this.seeders.toIntOrNull() ?: 0,
         leechers = this.leechers.toIntOrNull() ?: 0,
-        downloads = 0,
+        downloads = null,
         linkUrl = "",
         detailUrl = this.detailUrl
     )
@@ -28,7 +28,7 @@ fun TorrentDetail.toTorrentUI(id: String, url: String): TorrentUI {
         date = this.date,
         seeders = this.seeders.toIntOrNull() ?: 0,
         leechers = this.leechers.toIntOrNull() ?: 0,
-        downloads = 0,
+        downloads = null,
         linkUrl = "",
         detailUrl = url
     )

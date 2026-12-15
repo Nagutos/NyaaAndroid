@@ -8,7 +8,7 @@ data class TorrentUI(
     val date: String,
     val seeders: Int,
     val leechers: Int,
-    val downloads: Int,
+    val downloads: Int?, // null when unknown (favorites do not store it)
     val linkUrl: String,
     val detailUrl: String,
     val commentsCount: Int = 0,
