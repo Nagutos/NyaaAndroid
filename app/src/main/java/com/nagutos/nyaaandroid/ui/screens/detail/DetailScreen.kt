@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentDetail
+import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import androidx.compose.material3.MaterialTheme
 import com.nagutos.nyaaandroid.ui.components.FileNodeItem
 import com.nagutos.nyaaandroid.ui.components.StatBox
@@ -60,7 +61,7 @@ fun DetailScreen(
 ) {
 
     val favorites by viewModel.favoriteTorrents.collectAsState()
-    val currentId = remember(url) { url.substringAfterLast("/") }
+    val currentId = remember(url) { torrentIdFromUrl(url) }
     val isFavorite = favorites.any { it.id == currentId }
 
     LaunchedEffect(url) {

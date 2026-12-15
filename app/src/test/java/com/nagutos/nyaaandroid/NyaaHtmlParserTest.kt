@@ -1,6 +1,7 @@
 package com.nagutos.nyaaandroid
 
 import com.nagutos.nyaaandroid.model.NyaaSite
+import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import com.nagutos.nyaaandroid.network.NyaaHtmlParser
 import java.util.TimeZone
 import org.junit.After
@@ -45,6 +46,16 @@ class NyaaHtmlParserTest {
         assertEquals("2020-08-20 12:43", torrent.date)
         assertEquals(listOf(10, 2, 300), listOf(torrent.seeders, torrent.leechers, torrent.downloads))
         assertTrue(torrent.isTrusted)
+
+        // Same number on the other index is a different torrent.
+        assertEquals("sukebei-123", NyaaHtmlParser.parseTorrents(html, NyaaSite.SUKEBEI).single().id)
+    }
+
+    @Test
+    fun torrentIdWorksForOldRelativeFavorites() {
+        assertEquals("123", torrentIdFromUrl("/view/123"))
+        assertEquals("123", torrentIdFromUrl("https://nyaa.si/view/123"))
+        assertEquals("sukebei-123", torrentIdFromUrl("https://sukebei.nyaa.si/view/123"))
     }
 
     @Test

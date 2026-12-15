@@ -17,3 +17,12 @@ enum class NyaaSite(val baseUrl: String) {
             if (url.startsWith(SUKEBEI.baseUrl, ignoreCase = true)) SUKEBEI else NYAA
     }
 }
+
+/**
+ * Unique id for a torrent page url. Each index numbers its torrents separately, so Sukebei ids
+ * carry a prefix. Favorites are stored under this id (see MIGRATION_3_4).
+ */
+fun torrentIdFromUrl(url: String): String {
+    val number = url.substringAfterLast("/")
+    return if (NyaaSite.fromUrl(url) == NyaaSite.SUKEBEI) "sukebei-$number" else number
+}

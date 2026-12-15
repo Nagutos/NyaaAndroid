@@ -5,6 +5,7 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentFile
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import com.nagutos.nyaaandroid.model.TorrentUI
+import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import java.text.SimpleDateFormat
@@ -48,10 +49,10 @@ object NyaaHtmlParser {
         val titleElement = titleLinks.last()
         val title = titleElement?.text() ?: "Inconnu"
         val relativeDetail = titleElement?.attr("href") ?: ""
-        val id = relativeDetail.substringAfter("/view/")
         // Absolute so the detail screen (and favorites) target the right host regardless of
         // which index the row came from.
         val detailUrl = if (relativeDetail.startsWith("http")) relativeDetail else "${site.baseUrl}$relativeDetail"
+        val id = torrentIdFromUrl(detailUrl)
 
         // 3. Magnet Link
         val links = cells[2].select("a")
