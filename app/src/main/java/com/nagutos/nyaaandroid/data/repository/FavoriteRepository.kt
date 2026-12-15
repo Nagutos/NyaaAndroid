@@ -1,6 +1,5 @@
 package com.nagutos.nyaaandroid.data.repository
 
-import kotlinx.coroutines.flow.Flow
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteDao
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
@@ -13,8 +12,6 @@ class FavoriteRepository(private val favoriteDao: FavoriteDao,
     val allFavorites = favoriteDao.getAllFavorites()
 
     val allSavedSearches = savedSearchDao.getAllSavedSearches()
-
-    fun isFavorite(torrentId: String): Flow<Boolean> = favoriteDao.isFavorite(torrentId)
 
     suspend fun addFavorite(torrent: TorrentUI) {
         val favorite = FavoriteTorrent(

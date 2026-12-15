@@ -54,12 +54,7 @@ object NyaaHtmlParser {
         val detailUrl = if (relativeDetail.startsWith("http")) relativeDetail else "${site.baseUrl}$relativeDetail"
         val id = torrentIdFromUrl(detailUrl)
 
-        // 3. Magnet Link
-        val links = cells[2].select("a")
-        val magnet = links.find { it.attr("href").startsWith("magnet") }?.attr("href")
-            ?: links.first()?.attr("href") ?: ""
-
-        // 4. Miscellaneous information
+        // 3. Miscellaneous information
         val size = cells[3].text()
         // Prefer the epoch timestamp (rendered local) over the raw UTC text.
         val date = cells[4].attr("data-timestamp").toLongOrNull()
@@ -84,7 +79,6 @@ object NyaaHtmlParser {
             seeders = seeders,
             leechers = leechers,
             downloads = downloads,
-            linkUrl = magnet,
             detailUrl = detailUrl,
             isTrusted = isTrusted,
             isRemake = isRemake
