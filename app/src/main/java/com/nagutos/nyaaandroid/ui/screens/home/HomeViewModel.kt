@@ -28,10 +28,9 @@ sealed interface HomeUiState {
     data class Error(val message: String) : HomeUiState
 }
 
-class HomeViewModel(
-    application: Application,
-    private val torrentRepository: TorrentRepository = TorrentRepository(),
-) : AndroidViewModel(application) {
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val torrentRepository = TorrentRepository()
 
     var uiState: HomeUiState by mutableStateOf(HomeUiState.Loading)
         private set

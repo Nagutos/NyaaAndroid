@@ -1,6 +1,5 @@
 package com.nagutos.nyaaandroid.ui.screens.home
 
-import android.app.Application
 import androidx.activity.compose.BackHandler
 import com.nagutos.nyaaandroid.ui.components.AdvancedSearchDialog
 import androidx.compose.foundation.layout.*
@@ -19,7 +18,6 @@ import com.nagutos.nyaaandroid.ui.components.TorrentList
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.NyaaSite
@@ -29,9 +27,7 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 fun HomeScreen(
     onTorrentClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    viewModel: HomeViewModel = viewModel(
-        factory = HomeViewModelFactory(LocalContext.current.applicationContext as Application)
-    )
+    viewModel: HomeViewModel = viewModel()
 ) {
     val favorites by viewModel.favoriteTorrents.collectAsState()
     val favoriteIds = remember(favorites) { favorites.map { it.id }.toSet() }

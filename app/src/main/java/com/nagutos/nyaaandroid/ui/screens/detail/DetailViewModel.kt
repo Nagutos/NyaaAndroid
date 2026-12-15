@@ -8,8 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
@@ -35,10 +33,9 @@ sealed interface DetailUiState {
  * ViewModel scoped to a single torrent detail screen. Fetches the detail through
  * [TorrentRepository] and exposes the favorites needed to render (and toggle) the heart.
  */
-class DetailViewModel(
-    application: Application,
-    private val torrentRepository: TorrentRepository = TorrentRepository(),
-) : AndroidViewModel(application) {
+class DetailViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val torrentRepository = TorrentRepository()
 
     private val favoriteRepository = FavoriteRepository(
         NyaaDatabase.getDatabase(application).favoriteDao(),
@@ -111,15 +108,5 @@ class DetailViewModel(
 
     private companion object {
         const val TAG = "DetailViewModel"
-    }
-}
-
-class DetailViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(DetailViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return DetailViewModel(application) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
 }

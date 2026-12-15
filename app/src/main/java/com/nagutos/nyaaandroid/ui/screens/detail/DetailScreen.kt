@@ -1,6 +1,5 @@
 package com.nagutos.nyaaandroid.ui.screens.detail
 
-import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -56,9 +55,7 @@ fun DetailScreen(
     url: String,
     onBack: () -> Unit,
     onUploaderClick: (String, NyaaSite) -> Unit,
-    viewModel: DetailViewModel = viewModel(
-        factory = DetailViewModelFactory(LocalContext.current.applicationContext as Application)
-    )
+    viewModel: DetailViewModel = viewModel()
 ) {
 
     val favorites by viewModel.favoriteTorrents.collectAsState()

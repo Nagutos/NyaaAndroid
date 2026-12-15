@@ -2,8 +2,6 @@ package com.nagutos.nyaaandroid.ui.screens.favorites
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
@@ -42,15 +40,5 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
                 repository.addFavorite(torrent)
             }
         }
-    }
-}
-
-class FavoritesViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(FavoritesViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return FavoritesViewModel(application) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }
 }

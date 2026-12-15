@@ -30,7 +30,6 @@ import com.nagutos.nyaaandroid.ui.screens.detail.DetailScreen
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModel
-import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModelFactory
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.ui.screens.settings.SettingsScreen
 import com.nagutos.nyaaandroid.ui.theme.NyaaAndroidTheme
@@ -40,7 +39,6 @@ import com.nagutos.nyaaandroid.utils.ThemePreferences
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesViewModel
-import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesViewModelFactory
 import java.net.URLEncoder
 
 class MainActivity : ComponentActivity() {
@@ -65,15 +63,11 @@ class MainActivity : ComponentActivity() {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
 
-            val favoritesViewModel: FavoritesViewModel = viewModel(
-                factory = FavoritesViewModelFactory(application)
-            )
+            val favoritesViewModel: FavoritesViewModel = viewModel()
 
             // Hoisted to the activity so the bottom nav can reset the search back to the
             // index (re-tapping the "Search" tab) using the same instance the Home screen shows.
-            val homeViewModel: HomeViewModel = viewModel(
-                factory = HomeViewModelFactory(application)
-            )
+            val homeViewModel: HomeViewModel = viewModel()
 
             // Drive the active index from the saved preference; a change resets Home to the
             // fresh index for the new site (taxonomies differ between Nyaa and Sukebei).
@@ -225,7 +219,6 @@ class MainActivity : ComponentActivity() {
                             // --- Favorite Screen ---
                             composable(Screen.Favorites.route) {
                                 FavoritesScreen(
-                                    navController = navController,
                                     onTorrentClick = { url ->
                                         val encodedUrl = URLEncoder.encode(url, "UTF-8")
                                         navController.navigate("detail/$encodedUrl")
