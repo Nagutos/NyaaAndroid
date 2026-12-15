@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.R
+import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import androidx.compose.material3.MaterialTheme
 import com.nagutos.nyaaandroid.ui.components.FileNodeItem
@@ -35,15 +36,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import java.net.URLEncoder
 import com.nagutos.nyaaandroid.ui.components.CommentItem
 import com.nagutos.nyaaandroid.ui.components.MarkdownText
 import com.nagutos.nyaaandroid.ui.components.toTorrentUI
@@ -54,7 +52,8 @@ import com.nagutos.nyaaandroid.ui.theme.NyaaTheme
 @Composable
 fun DetailScreen(
     url: String,
-    navController: NavController,
+    onBack: () -> Unit,
+    onUploaderClick: (String, NyaaSite) -> Unit,
     viewModel: DetailViewModel = viewModel(
         factory = DetailViewModelFactory(LocalContext.current.applicationContext as Application)
     )
@@ -73,7 +72,7 @@ fun DetailScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.detail_title), style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
@@ -110,7 +109,7 @@ fun DetailScreen(
                 is DetailUiState.Success -> {
                     TorrentDetailView(
                         detail = state.detail,
-                        navController = navController,
+                        onUploaderClick = onUploaderClick,
                         isFavorite = isFavorite,
                         url = url,
                         onToggleFavorite = {
@@ -130,7 +129,7 @@ fun DetailScreen(
 @Composable
 fun TorrentDetailView(
         detail: TorrentDetail,
-        navController: NavController,
+        onUploaderClick: (String, NyaaSite) -> Unit,
         url: String,
         isFavorite: Boolean,
         onToggleFavorite: () -> Unit,
@@ -139,8 +138,8 @@ fun TorrentDetailView(
 
     // The detail url is absolute (Sukebei-aware); derive the host so relative .torrent links
     // and the share link resolve to the right index. Old relative favorites are always nyaa.si.
-    val siteBaseUrl = if (url.contains("sukebei", ignoreCase = true)) "https://sukebei.nyaa.si" else "https://nyaa.si"
-    val shareUrl = if (url.startsWith("http")) url else "$siteBaseUrl$url"
+    val site = NyaaSite.fromUrl(url)
+    val shareUrl = if (url.startsWith("http")) url else "${site.baseUrl}$url"
 
     // The Storage Access Framework lets the user pick where to save the .torrent — local
     // storage or any remote/cloud provider they have on the device — with no storage
@@ -205,14 +204,7 @@ fun TorrentDetailView(
                             color = if (isAnonymous) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable(enabled = !isAnonymous) {
-                                val encodedQuery =
-                                    URLEncoder.encode("user:${detail.submitter}", "UTF-8")
-                                // Route is "search?query={query}" (Screen.Search.route = "search");
-                                // navigating to the old "home" route crashed with an unknown-destination error.
-                                navController.navigate("search?query=$encodedQuery") {
-                                    popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
-                                    launchSingleTop = true
-                                }
+                                onUploaderClick(detail.submitter, site)
                             }
                         )
                     }
@@ -303,7 +295,7 @@ fun TorrentDetailView(
                     if (detail.torrentFile.isNotBlank()) {
                         Button(
                             onClick = {
-                                val fileUrl = normalizeTorrentUrl(detail.torrentFile, siteBaseUrl)
+                                val fileUrl = normalizeTorrentUrl(detail.torrentFile, site.baseUrl)
                                 pendingTorrentUrl = fileUrl
                                 // Opens the system "create document" picker (local + remote providers).
                                 saveTorrentLauncher.launch(torrentFileName(fileUrl, detail.title))

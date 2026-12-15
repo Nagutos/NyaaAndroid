@@ -24,9 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import androidx.navigation.navArgument
 import com.nagutos.nyaaandroid.ui.screens.Screen
 import com.nagutos.nyaaandroid.ui.screens.detail.DetailScreen
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesScreen
@@ -111,7 +109,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Scaffold(
                     bottomBar = {
-                        val currentRoute = currentDestination?.route?.split("?")?.first()
+                        val currentRoute = currentDestination?.route
                         val isMainScreen = mainScreens.any { it.route == currentRoute }
 
                         if (isMainScreen) {
@@ -121,11 +119,14 @@ class MainActivity : ComponentActivity() {
                             // Tapping a site tab persists the choice and shows its home list;
                             // tapping the site you're already on resets it to the recent index.
                             val selectSite: (NyaaSite) -> Unit = { targetSite ->
-                                val alreadyHere = onHome && currentSite == targetSite
+                                val alreadyHere = onHome && homeViewModel.site == targetSite
                                 scope.launch { themePreferences.setSite(targetSite) }
                                 if (alreadyHere) {
                                     homeViewModel.resetToIndex()
                                 } else {
+                                    // Saved site already right but another one is on screen (an
+                                    // uploader opened from a favorite): no change will be emitted.
+                                    if (currentSite == targetSite) homeViewModel.onSiteChanged(targetSite)
                                     navController.navigate(Screen.Search.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                         launchSingleTop = true
@@ -151,7 +152,7 @@ class MainActivity : ComponentActivity() {
                                     NavigationBarItem(
                                         icon = { Icon(Icons.Filled.Whatshot, contentDescription = stringResource(R.string.nav_sukebei)) },
                                         label = { Text(stringResource(R.string.nav_sukebei)) },
-                                        selected = onHome && currentSite == NyaaSite.SUKEBEI,
+                                        selected = onHome && homeViewModel.site == NyaaSite.SUKEBEI,
                                         colors = navColors,
                                         onClick = { selectSite(NyaaSite.SUKEBEI) }
                                     )
@@ -160,7 +161,7 @@ class MainActivity : ComponentActivity() {
                                 NavigationBarItem(
                                     icon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_nyaa)) },
                                     label = { Text(stringResource(R.string.nav_nyaa)) },
-                                    selected = onHome && currentSite == NyaaSite.NYAA,
+                                    selected = onHome && homeViewModel.site == NyaaSite.NYAA,
                                     colors = navColors,
                                     onClick = { selectSite(NyaaSite.NYAA) }
                                 )
@@ -207,19 +208,10 @@ class MainActivity : ComponentActivity() {
                         ) {
                             // --- Home ---
                             composable(
-                                route = Screen.Search.route + "?query={query}",
-                                arguments = listOf(
-                                    navArgument("query") {
-                                        defaultValue = ""
-                                        type = NavType.StringType
-                                    }
-                                )
-                            ) { backStackEntry ->
-                                val query = backStackEntry.arguments?.getString("query") ?: ""
+                                route = Screen.Search.route
+                            ) {
                                 HomeScreen(
-                                    navController = navController,
                                     viewModel = homeViewModel,
-                                    initialQuery = query,
                                     onTorrentClick = { url ->
                                         val encodedUrl = URLEncoder.encode(url, "UTF-8")
                                         navController.navigate("detail/$encodedUrl")
@@ -249,7 +241,19 @@ class MainActivity : ComponentActivity() {
                                 val url = backStackEntry.arguments?.getString("url") ?: ""
                                 DetailScreen(
                                     url = url,
-                                    navController = navController
+                                    onBack = { navController.popBackStack() },
+                                    onUploaderClick = { username, site ->
+                                        homeViewModel.onUserSearch(username, site)
+                                        // Persisted so the site tab matches, unless Sukebei is
+                                        // turned off: the fallback above would undo the search.
+                                        if (site == NyaaSite.NYAA || sukebeiEnabled == true) {
+                                            scope.launch { themePreferences.setSite(site) }
+                                        }
+                                        navController.navigate(Screen.Search.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 )
                             }
 

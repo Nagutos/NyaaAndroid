@@ -144,11 +144,10 @@ class HomeViewModel(
         onSearch("", "0_0")
     }
 
-    fun onUserSearch(username: String) {
-        searchUser = username
-        searchQuery = ""
-        currentPage = 1
-        loadTorrents()
+    /** List everything [username] uploaded on [userSite]: accounts differ between the indexes. */
+    fun onUserSearch(username: String, userSite: NyaaSite) {
+        site = userSite
+        onSearch("", "0_0", user = username)
     }
 
     fun nextPage() {

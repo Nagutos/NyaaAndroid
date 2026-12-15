@@ -9,5 +9,11 @@ package com.nagutos.nyaaandroid.model
  */
 enum class NyaaSite(val baseUrl: String) {
     NYAA("https://nyaa.si"),
-    SUKEBEI("https://sukebei.nyaa.si")
+    SUKEBEI("https://sukebei.nyaa.si");
+
+    companion object {
+        /** The index a torrent url belongs to. Old favorites hold relative urls, always nyaa.si. */
+        fun fromUrl(url: String): NyaaSite =
+            if (url.startsWith(SUKEBEI.baseUrl, ignoreCase = true)) SUKEBEI else NYAA
+    }
 }

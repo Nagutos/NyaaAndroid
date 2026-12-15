@@ -13,14 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.nagutos.nyaaandroid.ui.components.ErrorView
 import com.nagutos.nyaaandroid.ui.components.EmptyStateView
 import com.nagutos.nyaaandroid.ui.components.TorrentList
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nagutos.nyaaandroid.R
@@ -31,31 +29,15 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 fun HomeScreen(
     onTorrentClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    navController: NavController,
-    initialQuery: String = "",
     viewModel: HomeViewModel = viewModel(
         factory = HomeViewModelFactory(LocalContext.current.applicationContext as Application)
     )
 ) {
     val favorites by viewModel.favoriteTorrents.collectAsState()
     val favoriteIds = remember(favorites) { favorites.map { it.id }.toSet() }
-    var isInitialQueryProcessed by rememberSaveable(initialQuery) { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     val savedSearches by viewModel.savedSearches.collectAsState()
     val isFilterActive = !viewModel.isOnIndex
-
-    LaunchedEffect(initialQuery) {
-        if (initialQuery.isNotEmpty() && !isInitialQueryProcessed) {
-            if (initialQuery.startsWith("user:")) {
-                val username = initialQuery.removePrefix("user:")
-                viewModel.onUserSearch(username)
-            } else {
-                viewModel.onSearch(initialQuery, viewModel.searchCategory)
-            }
-            isInitialQueryProcessed = true
-            navController.currentBackStackEntry?.arguments?.putString("query", "")
-        }
-    }
 
     BackHandler(enabled = isFilterActive) {
         // Reset the filter when the back button is pressed
