@@ -31,7 +31,8 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import androidx.compose.material3.MaterialTheme
-import com.nagutos.nyaaandroid.ui.components.FileNodeItem
+import com.nagutos.nyaaandroid.ui.components.FileRowItem
+import com.nagutos.nyaaandroid.ui.components.visibleFileRows
 import com.nagutos.nyaaandroid.ui.components.StatBox
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -161,10 +162,11 @@ fun TorrentDetailView(
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    var openFolders by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val fileRows = remember(detail.fileTree, openFolders) { visibleFileRows(detail.fileTree, openFolders) }
+
+    // No spacedBy: file rows are items too and must stay tight, so sections add their own gap.
+    LazyColumn(contentPadding = PaddingValues(16.dp)) {
         // --- HERO CARD: title, submitter, stats, hash ---
         item {
             Card(
@@ -261,6 +263,7 @@ fun TorrentDetailView(
 
         // --- ACTIONS: magnet + .torrent stacked on the left, favorite + share stacked on the right ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -360,6 +363,7 @@ fun TorrentDetailView(
 
         // --- DESCRIPTION ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 stringResource(R.string.detail_description),
                 style = MaterialTheme.typography.titleMedium,
@@ -375,21 +379,28 @@ fun TorrentDetailView(
 
         // --- File List ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.detail_files),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
             )
         }
 
-        items(detail.fileTree) { rootNode ->
-            FileNodeItem(node = rootNode)
+        items(fileRows, key = { it.path }) { row ->
+            FileRowItem(
+                row = row,
+                isOpen = row.path in openFolders,
+                onToggle = {
+                    openFolders = if (row.path in openFolders) openFolders - row.path else openFolders + row.path
+                }
+            )
         }
 
         // --- COMMENTS ---
         item {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp))
             Text(
                 stringResource(R.string.detail_comments_header, detail.comments.size),
                 style = MaterialTheme.typography.titleMedium,
@@ -399,6 +410,7 @@ fun TorrentDetailView(
 
         if (detail.comments.isEmpty()) {
             item {
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.detail_comments_empty),
                     style = MaterialTheme.typography.bodyMedium,
@@ -407,6 +419,7 @@ fun TorrentDetailView(
             }
         } else {
             items(detail.comments) { comment ->
+                Spacer(modifier = Modifier.height(16.dp))
                 CommentItem(comment)
             }
         }
