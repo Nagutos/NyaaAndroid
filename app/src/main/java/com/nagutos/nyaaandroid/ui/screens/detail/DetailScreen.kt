@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import java.net.URLEncoder
 import com.nagutos.nyaaandroid.ui.components.CommentItem
 import com.nagutos.nyaaandroid.ui.components.MarkdownText
@@ -143,10 +144,11 @@ fun TorrentDetailView(
 
     // The Storage Access Framework lets the user pick where to save the .torrent — local
     // storage or any remote/cloud provider they have on the device — with no storage
-    // permission. We stash the source URL until the destination URI comes back.
+    // permission. We stash the source URL until the destination URI comes back; saveable because
+    // the activity can be recreated while the picker is open.
     val savedMessage = stringResource(R.string.download_torrent_saved)
     val errorMessage = stringResource(R.string.download_torrent_error)
-    var pendingTorrentUrl by remember { mutableStateOf<String?>(null) }
+    var pendingTorrentUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val saveTorrentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-bittorrent")
     ) { uri: Uri? ->

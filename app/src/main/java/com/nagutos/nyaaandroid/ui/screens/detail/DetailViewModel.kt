@@ -2,6 +2,7 @@ package com.nagutos.nyaaandroid.ui.screens.detail
 
 import android.app.Application
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,16 +74,25 @@ class DetailViewModel(
      */
     fun saveTorrentToUri(sourceUrl: String, destUri: Uri, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
+            val resolver = getApplication<Application>().contentResolver
             val success = try {
                 val bytes = torrentRepository.downloadBytes(sourceUrl)
                 withContext(Dispatchers.IO) {
-                    val resolver = getApplication<Application>().contentResolver
-                    resolver.openOutputStream(destUri)?.use { it.write(bytes) }
+                    // "wt" truncates: the user may have picked an existing, longer file.
+                    resolver.openOutputStream(destUri, "wt")?.use { it.write(bytes) }
                         ?: throw IOException("Could not open output stream for $destUri")
                 }
                 true
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save .torrent from $sourceUrl", e)
+                // The picker already created the file. Remove it only if empty, so a file the
+                // user chose to overwrite is not lost when the download fails.
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val size = resolver.openFileDescriptor(destUri, "r")?.use { it.statSize }
+                        if (size == 0L) DocumentsContract.deleteDocument(resolver, destUri)
+                    }
+                }
                 false
             }
             onResult(success)
