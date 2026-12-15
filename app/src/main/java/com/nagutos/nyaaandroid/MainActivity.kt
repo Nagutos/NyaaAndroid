@@ -79,13 +79,15 @@ class MainActivity : ComponentActivity() {
 
             // Drive the active index from the saved preference; a change resets Home to the
             // fresh index for the new site (taxonomies differ between Nyaa and Sukebei).
-            val currentSite by themePreferences.siteFlow.collectAsState(initial = NyaaSite.NYAA)
+            // null until the stored value is read: assuming Nyaa here would reset a Sukebei search
+            // every time the activity is recreated (rotation, language change).
+            val currentSite by themePreferences.siteFlow.collectAsState(initial = null)
             // null until the stored value is actually read. Using a `false` initial here would
             // race the site flow on cold start: if the saved site (Sukebei) arrives before this
             // preference loads, the fallback below would see `false` and reset it to Nyaa.
             val sukebeiEnabled by themePreferences.sukebeiEnabledFlow.collectAsState(initial = null)
             LaunchedEffect(currentSite) {
-                homeViewModel.onSiteChanged(currentSite)
+                currentSite?.let { homeViewModel.onSiteChanged(it) }
             }
             // If Sukebei is turned off while it's the active index, fall back to Nyaa. Guarded on
             // `== false` (not null) so this only fires once the real preference is known.
