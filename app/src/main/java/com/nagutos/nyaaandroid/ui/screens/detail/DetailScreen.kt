@@ -1,5 +1,6 @@
 package com.nagutos.nyaaandroid.ui.screens.detail
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -278,7 +279,8 @@ fun TorrentDetailView(
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink))
                                 context.startActivity(intent)
-                            } catch (_: Exception) {
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),

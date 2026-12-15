@@ -62,6 +62,7 @@
     <string name="stat_completed">Téléchargement Fini</string>
     <string name="detail_hash">Hash: %1$s</string>
     <string name="action_open_magnet">Ouvrir le Magnet</string>
+    <string name="magnet_no_app">Aucune application torrent installée.</string>
     <string name="cd_favorite">Favori</string>
     <string name="cd_share">Partager</string>
     <string name="detail_description">Description</string>

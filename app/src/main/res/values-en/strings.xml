@@ -62,6 +62,7 @@
     <string name="stat_completed">Completed</string>
     <string name="detail_hash">Hash: %1$s</string>
     <string name="action_open_magnet">Open Magnet</string>
+    <string name="magnet_no_app">No torrent app installed.</string>
     <string name="cd_favorite">Favorite</string>
     <string name="cd_share">Share</string>
     <string name="detail_description">Description</string>
