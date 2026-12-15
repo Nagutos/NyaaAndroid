@@ -79,6 +79,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = emptyList()
     )
 
+    // Declared before init, whose first load it must keep track of.
+    private var loadJob: Job? = null
+
     init {
         loadTorrents()
     }
@@ -169,8 +172,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
-    private var loadJob: Job? = null
 
     fun loadTorrents() {
         // Drop the previous load: a slow, outdated answer must not replace the newer list.
