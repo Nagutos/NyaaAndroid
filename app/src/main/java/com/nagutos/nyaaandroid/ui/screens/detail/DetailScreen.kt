@@ -64,7 +64,8 @@ fun DetailScreen(
     val isFavorite = favorites.any { it.id == currentId }
 
     LaunchedEffect(url) {
-        viewModel.loadDetail(url)
+        // Runs again when the activity is recreated: keep the page already loaded.
+        if (viewModel.uiState !is DetailUiState.Success) viewModel.loadDetail(url)
     }
 
     Scaffold(
