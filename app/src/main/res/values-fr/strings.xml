@@ -51,6 +51,8 @@
     <string name="empty_go_back">Retour à la page précédente</string>
     <string name="empty_no_results">Aucun résultat trouvé pour cette recherche.</string>
     <string name="error_unknown">Erreur inconnue</string>
+    <string name="favorite_removed">Retiré des favoris</string>
+    <string name="action_undo">Annuler</string>
     <string name="error_prefix">Erreur : %1$s</string>
     <string name="error_not_found">Torrent introuvable. Il a peut-être été supprimé.</string>
     <string name="error_network">Pas de connexion, ou Nyaa est injoignable.</string>

@@ -31,4 +31,8 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
     fun toggleFavorite(torrent: TorrentUI, isCurrentlyFavorite: Boolean) {
         viewModelScope.launch { repository.toggle(torrent, isCurrentlyFavorite) }
     }
+
+    fun restore(favorite: FavoriteTorrent) {
+        viewModelScope.launch { repository.restore(favorite) }
+    }
 }

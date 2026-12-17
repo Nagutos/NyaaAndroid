@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.R
+import kotlinx.coroutines.launch
 import com.nagutos.nyaaandroid.ui.components.TorrentItem
 import com.nagutos.nyaaandroid.ui.components.toTorrentUI
 
@@ -25,6 +26,10 @@ fun FavoritesScreen(
     viewModel: FavoritesViewModel = viewModel()
 ) {
     val favorites by viewModel.favoriteTorrents.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val removedMessage = stringResource(R.string.favorite_removed)
+    val undoLabel = stringResource(R.string.action_undo)
 
     Scaffold(
         topBar = {
@@ -50,6 +55,7 @@ fun FavoritesScreen(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         if (favorites.isEmpty()) {
@@ -72,6 +78,10 @@ fun FavoritesScreen(
                         isFavorite = true,
                         onToggleFavorite = {
                             viewModel.toggleFavorite(torrentUI, true)
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(removedMessage, undoLabel, duration = SnackbarDuration.Short)
+                                if (result == SnackbarResult.ActionPerformed) viewModel.restore(favorite)
+                            }
                         },
                         onClick = { onTorrentClick(torrentUI.detailUrl) }
                     )

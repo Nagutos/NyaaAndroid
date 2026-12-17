@@ -51,6 +51,8 @@
     <string name="empty_go_back">Back to previous page</string>
     <string name="empty_no_results">No results found for this search.</string>
     <string name="error_unknown">Unknown error</string>
+    <string name="favorite_removed">Removed from favorites</string>
+    <string name="action_undo">Undo</string>
     <string name="error_prefix">Error: %1$s</string>
     <string name="error_not_found">Torrent not found. It may have been deleted.</string>
     <string name="error_network">No connection, or Nyaa cannot be reached.</string>

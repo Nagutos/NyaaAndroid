@@ -36,6 +36,11 @@ class FavoriteRepository(context: Context) {
         )
     }
 
+    /** Put back a favorite just removed, with its original date so it keeps its place. */
+    suspend fun restore(favorite: FavoriteTorrent) {
+        favoriteDao.insertFavorite(favorite)
+    }
+
     suspend fun insertSavedSearch(search: SavedSearch) {
         savedSearchDao.insertSearch(search)
     }
