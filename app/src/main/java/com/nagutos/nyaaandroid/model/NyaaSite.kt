@@ -9,5 +9,20 @@ package com.nagutos.nyaaandroid.model
  */
 enum class NyaaSite(val baseUrl: String) {
     NYAA("https://nyaa.si"),
-    SUKEBEI("https://sukebei.nyaa.si")
+    SUKEBEI("https://sukebei.nyaa.si");
+
+    companion object {
+        /** The index a torrent url belongs to. Old favorites hold relative urls, always nyaa.si. */
+        fun fromUrl(url: String): NyaaSite =
+            if (url.startsWith(SUKEBEI.baseUrl, ignoreCase = true)) SUKEBEI else NYAA
+    }
+}
+
+/**
+ * Unique id for a torrent page url. Each index numbers its torrents separately, so Sukebei ids
+ * carry a prefix. Favorites are stored under this id (see MIGRATION_3_4).
+ */
+fun torrentIdFromUrl(url: String): String {
+    val number = url.substringAfterLast("/")
+    return if (NyaaSite.fromUrl(url) == NyaaSite.SUKEBEI) "sukebei-$number" else number
 }

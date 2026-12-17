@@ -126,8 +126,10 @@ fun TorrentItem(
                     Stat(icon = Icons.Filled.ArrowUpward, value = torrent.seeders, color = NyaaTheme.colors.seeder)
                     Spacer(modifier = Modifier.width(14.dp))
                     Stat(icon = Icons.Filled.ArrowDownward, value = torrent.leechers, color = NyaaTheme.colors.leecher)
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Stat(icon = Icons.Filled.Download, value = torrent.downloads, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    torrent.downloads?.let { downloads ->
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Stat(icon = Icons.Filled.Download, value = downloads, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 

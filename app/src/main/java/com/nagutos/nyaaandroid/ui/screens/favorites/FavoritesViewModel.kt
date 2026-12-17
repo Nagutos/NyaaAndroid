@@ -2,11 +2,8 @@ package com.nagutos.nyaaandroid.ui.screens.favorites
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
-import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.model.TorrentUI
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,10 +19,7 @@ import kotlinx.coroutines.launch
  */
 class FavoritesViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = FavoriteRepository(
-        NyaaDatabase.getDatabase(application).favoriteDao(),
-        NyaaDatabase.getDatabase(application).savedSearchDao()
-    )
+    private val repository = FavoriteRepository(application)
 
     val favoriteTorrents: StateFlow<List<FavoriteTorrent>> = repository.allFavorites
         .stateIn(
@@ -35,22 +29,10 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
         )
 
     fun toggleFavorite(torrent: TorrentUI, isCurrentlyFavorite: Boolean) {
-        viewModelScope.launch {
-            if (isCurrentlyFavorite) {
-                repository.deleteById(torrent.id)
-            } else {
-                repository.addFavorite(torrent)
-            }
-        }
+        viewModelScope.launch { repository.toggle(torrent, isCurrentlyFavorite) }
     }
-}
 
-class FavoritesViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(FavoritesViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return FavoritesViewModel(application) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+    fun restore(favorite: FavoriteTorrent) {
+        viewModelScope.launch { repository.restore(favorite) }
     }
 }

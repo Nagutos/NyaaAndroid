@@ -1,6 +1,5 @@
 package com.nagutos.nyaaandroid.ui.screens.home
 
-import android.app.Application
 import androidx.activity.compose.BackHandler
 import com.nagutos.nyaaandroid.ui.components.AdvancedSearchDialog
 import androidx.compose.foundation.layout.*
@@ -10,18 +9,16 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import com.nagutos.nyaaandroid.ui.components.ErrorView
 import com.nagutos.nyaaandroid.ui.components.EmptyStateView
 import com.nagutos.nyaaandroid.ui.components.TorrentList
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.NyaaSite
@@ -31,38 +28,17 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 fun HomeScreen(
     onTorrentClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    navController: NavController,
-    initialQuery: String = "",
-    viewModel: HomeViewModel = viewModel(
-        factory = HomeViewModelFactory(LocalContext.current.applicationContext as Application)
-    )
+    viewModel: HomeViewModel = viewModel()
 ) {
     val favorites by viewModel.favoriteTorrents.collectAsState()
     val favoriteIds = remember(favorites) { favorites.map { it.id }.toSet() }
-    var isInitialQueryProcessed by rememberSaveable(initialQuery) { mutableStateOf(false) }
-    var showSearchDialog by remember { mutableStateOf(false) }
+    var showSearchDialog by rememberSaveable { mutableStateOf(false) }
     val savedSearches by viewModel.savedSearches.collectAsState()
-    val isFilterActive = viewModel.searchQuery.isNotEmpty() ||
-            viewModel.searchUser != null ||
-            viewModel.searchCategory != "0_0" ||
-            viewModel.currentPage > 1
-
-    LaunchedEffect(initialQuery) {
-        if (initialQuery.isNotEmpty() && !isInitialQueryProcessed) {
-            if (initialQuery.startsWith("user:")) {
-                val username = initialQuery.removePrefix("user:")
-                viewModel.onUserSearch(username)
-            } else {
-                viewModel.onSearch(initialQuery, viewModel.searchCategory)
-            }
-            isInitialQueryProcessed = true
-            navController.currentBackStackEntry?.arguments?.putString("query", "")
-        }
-    }
+    val isFilterActive = !viewModel.isOnIndex
 
     BackHandler(enabled = isFilterActive) {
         // Reset the filter when the back button is pressed
-        viewModel.onSearch("", "0_0")
+        viewModel.resetToIndex()
     }
 
     val state = rememberPullToRefreshState()
@@ -91,11 +67,8 @@ fun HomeScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 actions = {
-                    if (viewModel.searchQuery.isNotEmpty() ||
-                        viewModel.searchCategory != "0_0" ||
-                        viewModel.searchUser != null) {
-
-                        IconButton(onClick = { viewModel.onSearch("", "0_0") }) {
+                    if (isFilterActive) {
+                        IconButton(onClick = { viewModel.resetToIndex() }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_reset))
                         }
                     }
@@ -145,15 +118,13 @@ fun HomeScreen(
                         initialOrder = viewModel.searchOrder,
                         initialFilter = viewModel.searchFilter,
                         site = viewModel.site,
-                        savedSearches = savedSearches,
+                        savedSearches = savedSearches.filter { it.site == viewModel.site.name },
                         onDismiss = { showSearchDialog = false },
                         onSearch = { query, category, sort, order, filter, user ->
                             viewModel.onSearch(query, category, sort, order, filter, user)
                             showSearchDialog = false
                         },
-                        onSaveSearch = { label, query, category, sort, order ->
-                            viewModel.saveCurrentSearch(label, query, category, sort, order)
-                        },
+                        onSaveSearch = { viewModel.saveSearch(it) },
                         onDeleteSearch = { search ->
                             viewModel.deleteSavedSearch(search)
                         }
@@ -161,17 +132,11 @@ fun HomeScreen(
                 }
 
                 when (val state = viewModel.uiState) {
-                    is HomeUiState.Loading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
+                    // The pull-to-refresh indicator above already shows every load.
+                    is HomeUiState.Loading -> Unit
 
                     is HomeUiState.Error -> {
-                        ErrorView(message = state.message, onRetry = { viewModel.loadTorrents() })
+                        ErrorView(message = stringResource(state.messageRes), onRetry = { viewModel.loadTorrents() })
                     }
 
                     is HomeUiState.Success -> {

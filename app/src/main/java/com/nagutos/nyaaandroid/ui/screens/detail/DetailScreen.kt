@@ -1,6 +1,6 @@
 package com.nagutos.nyaaandroid.ui.screens.detail
 
-import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -27,22 +27,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.R
+import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentDetail
+import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import androidx.compose.material3.MaterialTheme
-import com.nagutos.nyaaandroid.ui.components.FileNodeItem
+import com.nagutos.nyaaandroid.ui.components.FileRowItem
+import com.nagutos.nyaaandroid.ui.components.visibleFileRows
 import com.nagutos.nyaaandroid.ui.components.StatBox
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import java.net.URLEncoder
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.nagutos.nyaaandroid.ui.components.CommentItem
 import com.nagutos.nyaaandroid.ui.components.MarkdownText
 import com.nagutos.nyaaandroid.ui.components.toTorrentUI
@@ -53,18 +54,18 @@ import com.nagutos.nyaaandroid.ui.theme.NyaaTheme
 @Composable
 fun DetailScreen(
     url: String,
-    navController: NavController,
-    viewModel: DetailViewModel = viewModel(
-        factory = DetailViewModelFactory(LocalContext.current.applicationContext as Application)
-    )
+    onBack: () -> Unit,
+    onUploaderClick: (String, NyaaSite) -> Unit,
+    viewModel: DetailViewModel = viewModel()
 ) {
 
     val favorites by viewModel.favoriteTorrents.collectAsState()
-    val currentId = remember(url) { url.substringAfterLast("/") }
+    val currentId = remember(url) { torrentIdFromUrl(url) }
     val isFavorite = favorites.any { it.id == currentId }
 
     LaunchedEffect(url) {
-        viewModel.loadDetail(url)
+        // Runs again when the activity is recreated: keep the page already loaded.
+        if (viewModel.uiState !is DetailUiState.Success) viewModel.loadDetail(url)
     }
 
     Scaffold(
@@ -72,7 +73,7 @@ fun DetailScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.detail_title), style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
@@ -99,7 +100,7 @@ fun DetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error
                         )
-                        Text(text = state.message, style = MaterialTheme.typography.bodySmall)
+                        Text(text = stringResource(state.messageRes), style = MaterialTheme.typography.bodySmall)
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(onClick = { viewModel.loadDetail(url) }) {
                             Text(stringResource(R.string.action_retry))
@@ -109,7 +110,7 @@ fun DetailScreen(
                 is DetailUiState.Success -> {
                     TorrentDetailView(
                         detail = state.detail,
-                        navController = navController,
+                        onUploaderClick = onUploaderClick,
                         isFavorite = isFavorite,
                         url = url,
                         onToggleFavorite = {
@@ -129,7 +130,7 @@ fun DetailScreen(
 @Composable
 fun TorrentDetailView(
         detail: TorrentDetail,
-        navController: NavController,
+        onUploaderClick: (String, NyaaSite) -> Unit,
         url: String,
         isFavorite: Boolean,
         onToggleFavorite: () -> Unit,
@@ -138,15 +139,17 @@ fun TorrentDetailView(
 
     // The detail url is absolute (Sukebei-aware); derive the host so relative .torrent links
     // and the share link resolve to the right index. Old relative favorites are always nyaa.si.
-    val siteBaseUrl = if (url.contains("sukebei", ignoreCase = true)) "https://sukebei.nyaa.si" else "https://nyaa.si"
-    val shareUrl = if (url.startsWith("http")) url else "$siteBaseUrl$url"
+    val site = NyaaSite.fromUrl(url)
+    val shareUrl = if (url.startsWith("http")) url else "${site.baseUrl}$url"
+    val shareMessage = stringResource(R.string.detail_share_message, detail.title, shareUrl)
 
     // The Storage Access Framework lets the user pick where to save the .torrent — local
     // storage or any remote/cloud provider they have on the device — with no storage
-    // permission. We stash the source URL until the destination URI comes back.
+    // permission. We stash the source URL until the destination URI comes back; saveable because
+    // the activity can be recreated while the picker is open.
     val savedMessage = stringResource(R.string.download_torrent_saved)
     val errorMessage = stringResource(R.string.download_torrent_error)
-    var pendingTorrentUrl by remember { mutableStateOf<String?>(null) }
+    var pendingTorrentUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val saveTorrentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/x-bittorrent")
     ) { uri: Uri? ->
@@ -159,10 +162,11 @@ fun TorrentDetailView(
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    var openFolders by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val fileRows = remember(detail.fileTree, openFolders) { visibleFileRows(detail.fileTree, openFolders) }
+
+    // No spacedBy: file rows are items too and must stay tight, so sections add their own gap.
+    LazyColumn(contentPadding = PaddingValues(16.dp)) {
         // --- HERO CARD: title, submitter, stats, hash ---
         item {
             Card(
@@ -203,14 +207,7 @@ fun TorrentDetailView(
                             color = if (isAnonymous) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable(enabled = !isAnonymous) {
-                                val encodedQuery =
-                                    URLEncoder.encode("user:${detail.submitter}", "UTF-8")
-                                // Route is "search?query={query}" (Screen.Search.route = "search");
-                                // navigating to the old "home" route crashed with an unknown-destination error.
-                                navController.navigate("search?query=$encodedQuery") {
-                                    popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
-                                    launchSingleTop = true
-                                }
+                                onUploaderClick(detail.submitter, site)
                             }
                         )
                     }
@@ -266,6 +263,7 @@ fun TorrentDetailView(
 
         // --- ACTIONS: magnet + .torrent stacked on the left, favorite + share stacked on the right ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -283,7 +281,8 @@ fun TorrentDetailView(
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink))
                                 context.startActivity(intent)
-                            } catch (_: Exception) {
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -301,7 +300,7 @@ fun TorrentDetailView(
                     if (detail.torrentFile.isNotBlank()) {
                         Button(
                             onClick = {
-                                val fileUrl = normalizeTorrentUrl(detail.torrentFile, siteBaseUrl)
+                                val fileUrl = normalizeTorrentUrl(detail.torrentFile, site.baseUrl)
                                 pendingTorrentUrl = fileUrl
                                 // Opens the system "create document" picker (local + remote providers).
                                 saveTorrentLauncher.launch(torrentFileName(fileUrl, detail.title))
@@ -341,7 +340,7 @@ fun TorrentDetailView(
                         onClick = {
                             val sendIntent = Intent().apply {
                                 action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.detail_share_message, detail.title, shareUrl))
+                                putExtra(Intent.EXTRA_TEXT, shareMessage)
                                 type = "text/plain"
                             }
                             val shareIntent = Intent.createChooser(sendIntent, null)
@@ -365,6 +364,7 @@ fun TorrentDetailView(
 
         // --- DESCRIPTION ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 stringResource(R.string.detail_description),
                 style = MaterialTheme.typography.titleMedium,
@@ -380,21 +380,28 @@ fun TorrentDetailView(
 
         // --- File List ---
         item {
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.detail_files),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
             )
         }
 
-        items(detail.fileTree) { rootNode ->
-            FileNodeItem(node = rootNode)
+        items(fileRows, key = { it.path }) { row ->
+            FileRowItem(
+                row = row,
+                isOpen = row.path in openFolders,
+                onToggle = {
+                    openFolders = if (row.path in openFolders) openFolders - row.path else openFolders + row.path
+                }
+            )
         }
 
         // --- COMMENTS ---
         item {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            HorizontalDivider(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp))
             Text(
                 stringResource(R.string.detail_comments_header, detail.comments.size),
                 style = MaterialTheme.typography.titleMedium,
@@ -404,6 +411,7 @@ fun TorrentDetailView(
 
         if (detail.comments.isEmpty()) {
             item {
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.detail_comments_empty),
                     style = MaterialTheme.typography.bodyMedium,
@@ -412,6 +420,7 @@ fun TorrentDetailView(
             }
         } else {
             items(detail.comments) { comment ->
+                Spacer(modifier = Modifier.height(16.dp))
                 CommentItem(comment)
             }
         }

@@ -8,10 +8,8 @@ data class TorrentUI(
     val date: String,
     val seeders: Int,
     val leechers: Int,
-    val downloads: Int,
-    val linkUrl: String,
+    val downloads: Int?, // null when unknown (favorites do not store it)
     val detailUrl: String,
-    val commentsCount: Int = 0,
     // Nyaa colour-codes list rows: a "success" row is trusted, a "danger" row is a remake.
     val isTrusted: Boolean = false,
     val isRemake: Boolean = false
@@ -46,11 +44,4 @@ data class TorrentFile(
     val size: String,
     val isDirectory: Boolean,
     val children: List<TorrentFile> = emptyList()
-) {
-    val displaySize: String
-        get() = if (isDirectory && size.isEmpty()) {
-            "(${children.size} fichiers)"
-        } else {
-            size
-        }
-}
+)

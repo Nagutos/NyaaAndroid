@@ -16,7 +16,4 @@ interface FavoriteDao {
 
     @Query("DELETE FROM favorites WHERE id = :torrentId")
     suspend fun deleteById(torrentId: String)
-
-    @Query("SELECT EXISTS(SELECT 1 FROM favorites WHERE id = :torrentId)")
-    fun isFavorite(torrentId: String): Flow<Boolean>
 }

@@ -47,8 +47,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -128,19 +132,23 @@ fun AdvancedSearchDialog(
     savedSearches: List<SavedSearch>,
     onDismiss: () -> Unit,
     onSearch: (String, String, String, String, Int, String) -> Unit,
-    onSaveSearch: (String, String, String, String, String) -> Unit,
+    onSaveSearch: (SavedSearch) -> Unit,
     onDeleteSearch: (SavedSearch) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var query by remember { mutableStateOf(initialQuery) }
-    var uploader by remember { mutableStateOf(initialUser) }
-    var selectedCategory by remember { mutableStateOf(initialCategory.ifBlank { "0_0" }) }
-    var selectedSort by remember { mutableStateOf(SORT_OPTIONS.firstOrNull { it.second == initialSort }?.second ?: "id") }
-    var isDescending by remember { mutableStateOf(initialOrder != "asc") }
-    var selectedFilter by remember { mutableStateOf(initialFilter) }
-    var showSaveDialog by remember { mutableStateOf(false) }
-    var filterLabel by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+    var uploader by rememberSaveable { mutableStateOf(initialUser) }
+    var selectedCategory by rememberSaveable { mutableStateOf(initialCategory.ifBlank { "0_0" }) }
+    var selectedSort by rememberSaveable { mutableStateOf(SORT_OPTIONS.firstOrNull { it.second == initialSort }?.second ?: "id") }
+    var isDescending by rememberSaveable { mutableStateOf(initialOrder != "asc") }
+    var selectedFilter by rememberSaveable { mutableStateOf(initialFilter) }
+    var showSaveDialog by rememberSaveable { mutableStateOf(false) }
+    var filterLabel by rememberSaveable { mutableStateOf("") }
+
+    val submit = {
+        onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
+    }
 
     val mainCategories = if (site == NyaaSite.SUKEBEI) MAIN_CATEGORIES_SUKEBEI else MAIN_CATEGORIES
     val selectedMainId = selectedCategory.substringBefore("_")
@@ -187,6 +195,8 @@ fun AdvancedSearchDialog(
                         }
                     }
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -205,6 +215,8 @@ fun AdvancedSearchDialog(
                         }
                     }
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -313,6 +325,10 @@ fun AdvancedSearchDialog(
                             onClick = {
                                 query = saved.query
                                 selectedCategory = saved.category.ifBlank { "0_0" }
+                                selectedSort = saved.sort
+                                isDescending = saved.order != "asc"
+                                selectedFilter = saved.filter
+                                uploader = saved.user
                             },
                             label = { Text(saved.label) },
                             leadingIcon = {
@@ -357,9 +373,7 @@ fun AdvancedSearchDialog(
                 ) { Text(stringResource(R.string.action_reset)) }
 
                 Button(
-                    onClick = {
-                        onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
-                    },
+                    onClick = submit,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -389,8 +403,16 @@ fun AdvancedSearchDialog(
                 Button(
                     onClick = {
                         onSaveSearch(
-                            filterLabel, query, selectedCategory, selectedSort,
-                            if (isDescending) "desc" else "asc"
+                            SavedSearch(
+                                label = filterLabel,
+                                query = query,
+                                category = selectedCategory,
+                                sort = selectedSort,
+                                order = if (isDescending) "desc" else "asc",
+                                site = site.name,
+                                filter = selectedFilter,
+                                user = uploader.trim()
+                            )
                         )
                         filterLabel = ""
                         showSaveDialog = false

@@ -5,6 +5,7 @@ import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentFile
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import com.nagutos.nyaaandroid.model.TorrentUI
+import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import java.text.SimpleDateFormat
@@ -46,19 +47,14 @@ object NyaaHtmlParser {
         // 2. Title and ID
         val titleLinks = cells[1].select("a:not(.comments)")
         val titleElement = titleLinks.last()
-        val title = titleElement?.text() ?: "Inconnu"
+        val title = titleElement?.text() ?: "Unknown"
         val relativeDetail = titleElement?.attr("href") ?: ""
-        val id = relativeDetail.substringAfter("/view/")
         // Absolute so the detail screen (and favorites) target the right host regardless of
         // which index the row came from.
         val detailUrl = if (relativeDetail.startsWith("http")) relativeDetail else "${site.baseUrl}$relativeDetail"
+        val id = torrentIdFromUrl(detailUrl)
 
-        // 3. Magnet Link
-        val links = cells[2].select("a")
-        val magnet = links.find { it.attr("href").startsWith("magnet") }?.attr("href")
-            ?: links.first()?.attr("href") ?: ""
-
-        // 4. Miscellaneous information
+        // 3. Miscellaneous information
         val size = cells[3].text()
         // Prefer the epoch timestamp (rendered local) over the raw UTC text.
         val date = cells[4].attr("data-timestamp").toLongOrNull()
@@ -83,7 +79,6 @@ object NyaaHtmlParser {
             seeders = seeders,
             leechers = leechers,
             downloads = downloads,
-            linkUrl = magnet,
             detailUrl = detailUrl,
             isTrusted = isTrusted,
             isRemake = isRemake
@@ -122,7 +117,7 @@ object NyaaHtmlParser {
             "6_1" -> "Software - Apps"
             "6_2" -> "Software - Games"
 
-            else -> "Autre"
+            else -> "Other"
         }
     }
 
@@ -140,7 +135,7 @@ object NyaaHtmlParser {
             "2_1" -> "Real Life - Photobooks"
             "2_2" -> "Real Life - Videos"
 
-            else -> "Autre"
+            else -> "Other"
         }
     }
 
@@ -156,8 +151,12 @@ object NyaaHtmlParser {
             val avatarUrl = element.select("div.col-md-2 img").attr("src")
                 .let { if (it.startsWith("//")) "https:$it" else it }
             val user = element.select("div.col-md-2 a").text()
-            val content = element.select("div.comment-content").text()
-            val date = element.select("small[title]").attr("title")
+            // wholeText keeps the line breaks the comment's Markdown relies on.
+            val content = element.selectFirst("div.comment-content")?.wholeText()?.trim() ?: ""
+            // The first timestamp is the post date; an edited comment has a second one.
+            val dateElement = element.selectFirst("small[data-timestamp]")
+            val date = dateElement?.attr("data-timestamp")?.toLongOrNull()
+                ?.let { formatTimestamp(it) } ?: (dateElement?.text() ?: "")
             Comment(user, date, content, avatarUrl)
         }
 
@@ -177,7 +176,7 @@ object NyaaHtmlParser {
             ?.let { formatTimestamp(it) } ?: (dateCell?.text()?.trim() ?: "")
 
         return TorrentDetail(
-            title = doc.select("h3.panel-title").first()?.text()?.replace("File details", "")?.trim() ?: "Inconnu",
+            title = doc.select("h3.panel-title").first()?.text()?.replace("File details", "")?.trim() ?: "Unknown",
             category = getRowData("Category"),
             magnetLink = doc.select("a[href^=magnet:]").attr("href"),
             torrentFile = doc.select("a[href$=.torrent]").attr("href"),

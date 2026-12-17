@@ -3,21 +3,24 @@ package com.nagutos.nyaaandroid.data.local.entity
 import androidx.room.migration.Migration
 
 /**
- * Room migrations for [NyaaDatabase].
+ * Room migrations for [NyaaDatabase]. Version 3 is the exported baseline (see app/schemas).
  *
- * Version 3 is the exported baseline (see app/schemas). When you change any entity:
- *   1. bump the @Database version,
- *   2. add a Migration below (e.g. MIGRATION_3_4) with the ALTER/CREATE statements,
- *   3. register it in [ALL].
- * Room validates each migration against the exported schema at build time, so a mismatch
- * fails the build instead of wiping the user's favorites at runtime.
- *
- * Example for a future column:
- *   val MIGRATION_3_4 = Migration(3, 4) { db ->
- *       db.execSQL("ALTER TABLE favorites ADD COLUMN note TEXT NOT NULL DEFAULT ''")
- *   }
+ * When you change any entity: bump the @Database version, add a migration here and list it in
+ * [ALL]. Room only checks a hand-written migration on the device, when it opens the database: a
+ * wrong one builds fine and crashes the app. Try it on a database from the previous version.
  */
 object Migrations {
-    // Add real migrations here as the schema evolves, then list them in ALL.
-    val ALL: Array<Migration> = arrayOf()
+    /** Same tables; Sukebei favorites get the prefixed id of torrentIdFromUrl. */
+    private val MIGRATION_3_4 = Migration(3, 4) { db ->
+        db.execSQL("UPDATE favorites SET id = 'sukebei-' || id WHERE detailUrl LIKE 'https://sukebei.nyaa.si/%'")
+    }
+
+    /** Saved searches remember their site, quality filter and uploader. */
+    private val MIGRATION_4_5 = Migration(4, 5) { db ->
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `site` TEXT NOT NULL DEFAULT 'NYAA'")
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `filter` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `user` TEXT NOT NULL DEFAULT ''")
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5)
 }

@@ -27,7 +27,7 @@ data layer (Nyaa exposes no public API).
   Pictures, Software) with full sub-category support.
 - Optional Sukebei (18+) index, opt-in from Settings, with its own category taxonomy and a
   dedicated switch in the bottom navigation bar.
-- Keyword search and dedicated uploader search (`user:username`).
+- Keyword search and a dedicated uploader field.
 - Native quality filter (`No remakes` / `Trusted only`), exposed in the advanced search
   sheet.
 - Sorting by date, size, seeders, leechers, or completed downloads, in either order.

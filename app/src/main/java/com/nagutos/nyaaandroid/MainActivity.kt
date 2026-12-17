@@ -1,6 +1,8 @@
 package com.nagutos.nyaaandroid
 
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,27 +24,23 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import androidx.navigation.navArgument
 import com.nagutos.nyaaandroid.ui.screens.Screen
 import com.nagutos.nyaaandroid.ui.screens.detail.DetailScreen
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModel
-import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModelFactory
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.ui.screens.settings.SettingsScreen
 import com.nagutos.nyaaandroid.ui.theme.NyaaAndroidTheme
 import com.nagutos.nyaaandroid.utils.AppTheme
 import com.nagutos.nyaaandroid.utils.LocaleManager
 import com.nagutos.nyaaandroid.utils.ThemePreferences
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesViewModel
-import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesViewModelFactory
 import java.net.URLEncoder
 
 class MainActivity : ComponentActivity() {
@@ -58,6 +56,24 @@ class MainActivity : ComponentActivity() {
 
         val themePreferences = ThemePreferences(applicationContext)
 
+        // The launch window and the system bars follow the night mode, not our Compose theme:
+        // tell the system the app's own choice so a dark app does not flash white at launch.
+        // shortcut: needs Android 12+, older devices keep the system's mode for the launch window.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val uiModeManager = getSystemService(UiModeManager::class.java)
+            lifecycleScope.launch {
+                themePreferences.themeFlow.collect { theme ->
+                    uiModeManager.setApplicationNightMode(
+                        when (theme) {
+                            AppTheme.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                            AppTheme.DARK, AppTheme.AMOLED -> UiModeManager.MODE_NIGHT_YES
+                            AppTheme.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                        }
+                    )
+                }
+            }
+        }
+
         setContent {
             val currentTheme by themePreferences.themeFlow.collectAsState(initial = AppTheme.SYSTEM)
             val systemInDark = isSystemInDarkTheme()
@@ -67,25 +83,23 @@ class MainActivity : ComponentActivity() {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
 
-            val favoritesViewModel: FavoritesViewModel = viewModel(
-                factory = FavoritesViewModelFactory(application)
-            )
+            val favoritesViewModel: FavoritesViewModel = viewModel()
 
             // Hoisted to the activity so the bottom nav can reset the search back to the
             // index (re-tapping the "Search" tab) using the same instance the Home screen shows.
-            val homeViewModel: HomeViewModel = viewModel(
-                factory = HomeViewModelFactory(application)
-            )
+            val homeViewModel: HomeViewModel = viewModel()
 
             // Drive the active index from the saved preference; a change resets Home to the
             // fresh index for the new site (taxonomies differ between Nyaa and Sukebei).
-            val currentSite by themePreferences.siteFlow.collectAsState(initial = NyaaSite.NYAA)
+            // null until the stored value is read: assuming Nyaa here would reset a Sukebei search
+            // every time the activity is recreated (rotation, language change).
+            val currentSite by themePreferences.siteFlow.collectAsState(initial = null)
             // null until the stored value is actually read. Using a `false` initial here would
             // race the site flow on cold start: if the saved site (Sukebei) arrives before this
             // preference loads, the fallback below would see `false` and reset it to Nyaa.
             val sukebeiEnabled by themePreferences.sukebeiEnabledFlow.collectAsState(initial = null)
             LaunchedEffect(currentSite) {
-                homeViewModel.onSiteChanged(currentSite)
+                currentSite?.let { homeViewModel.onSiteChanged(it) }
             }
             // If Sukebei is turned off while it's the active index, fall back to Nyaa. Guarded on
             // `== false` (not null) so this only fires once the real preference is known.
@@ -109,7 +123,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Scaffold(
                     bottomBar = {
-                        val currentRoute = currentDestination?.route?.split("?")?.first()
+                        val currentRoute = currentDestination?.route
                         val isMainScreen = mainScreens.any { it.route == currentRoute }
 
                         if (isMainScreen) {
@@ -119,11 +133,14 @@ class MainActivity : ComponentActivity() {
                             // Tapping a site tab persists the choice and shows its home list;
                             // tapping the site you're already on resets it to the recent index.
                             val selectSite: (NyaaSite) -> Unit = { targetSite ->
-                                val alreadyHere = onHome && currentSite == targetSite
+                                val alreadyHere = onHome && homeViewModel.site == targetSite
                                 scope.launch { themePreferences.setSite(targetSite) }
                                 if (alreadyHere) {
                                     homeViewModel.resetToIndex()
                                 } else {
+                                    // Saved site already right but another one is on screen (an
+                                    // uploader opened from a favorite): no change will be emitted.
+                                    if (currentSite == targetSite) homeViewModel.onSiteChanged(targetSite)
                                     navController.navigate(Screen.Search.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                         launchSingleTop = true
@@ -149,7 +166,7 @@ class MainActivity : ComponentActivity() {
                                     NavigationBarItem(
                                         icon = { Icon(Icons.Filled.Whatshot, contentDescription = stringResource(R.string.nav_sukebei)) },
                                         label = { Text(stringResource(R.string.nav_sukebei)) },
-                                        selected = onHome && currentSite == NyaaSite.SUKEBEI,
+                                        selected = onHome && homeViewModel.site == NyaaSite.SUKEBEI,
                                         colors = navColors,
                                         onClick = { selectSite(NyaaSite.SUKEBEI) }
                                     )
@@ -158,7 +175,7 @@ class MainActivity : ComponentActivity() {
                                 NavigationBarItem(
                                     icon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_nyaa)) },
                                     label = { Text(stringResource(R.string.nav_nyaa)) },
-                                    selected = onHome && currentSite == NyaaSite.NYAA,
+                                    selected = onHome && homeViewModel.site == NyaaSite.NYAA,
                                     colors = navColors,
                                     onClick = { selectSite(NyaaSite.NYAA) }
                                 )
@@ -205,19 +222,10 @@ class MainActivity : ComponentActivity() {
                         ) {
                             // --- Home ---
                             composable(
-                                route = Screen.Search.route + "?query={query}",
-                                arguments = listOf(
-                                    navArgument("query") {
-                                        defaultValue = ""
-                                        type = NavType.StringType
-                                    }
-                                )
-                            ) { backStackEntry ->
-                                val query = backStackEntry.arguments?.getString("query") ?: ""
+                                route = Screen.Search.route
+                            ) {
                                 HomeScreen(
-                                    navController = navController,
                                     viewModel = homeViewModel,
-                                    initialQuery = query,
                                     onTorrentClick = { url ->
                                         val encodedUrl = URLEncoder.encode(url, "UTF-8")
                                         navController.navigate("detail/$encodedUrl")
@@ -231,7 +239,6 @@ class MainActivity : ComponentActivity() {
                             // --- Favorite Screen ---
                             composable(Screen.Favorites.route) {
                                 FavoritesScreen(
-                                    navController = navController,
                                     onTorrentClick = { url ->
                                         val encodedUrl = URLEncoder.encode(url, "UTF-8")
                                         navController.navigate("detail/$encodedUrl")
@@ -247,7 +254,19 @@ class MainActivity : ComponentActivity() {
                                 val url = backStackEntry.arguments?.getString("url") ?: ""
                                 DetailScreen(
                                     url = url,
-                                    navController = navController
+                                    onBack = { navController.popBackStack() },
+                                    onUploaderClick = { username, site ->
+                                        homeViewModel.onUserSearch(username, site)
+                                        // Persisted so the site tab matches, unless Sukebei is
+                                        // turned off: the fallback above would undo the search.
+                                        if (site == NyaaSite.NYAA || sukebeiEnabled == true) {
+                                            scope.launch { themePreferences.setSite(site) }
+                                        }
+                                        navController.navigate(Screen.Search.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 )
                             }
 

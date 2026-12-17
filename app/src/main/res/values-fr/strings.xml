@@ -1,0 +1,162 @@
+<resources>
+    <string name="app_name">NyaaAndroid</string>
+
+    <!-- Navigation -->
+    <string name="nav_search">Recherche</string>
+    <string name="nav_favorites">Favoris</string>
+    <string name="nav_nyaa">Nyaa</string>
+    <string name="nav_sukebei">Sukebei</string>
+
+    <!-- Common actions -->
+    <string name="action_settings">Paramètres</string>
+    <string name="action_back">Retour</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_search">Rechercher</string>
+    <string name="action_reset">Réinitialiser</string>
+    <string name="action_cancel">Annuler</string>
+
+    <!-- Home -->
+    <string name="home_title">Nyaa Torrent</string>
+    <string name="home_filter_recent">Récents</string>
+    <string name="home_filter_uploader">Uploader : %1$s</string>
+    <string name="home_subtitle_page">%1$s (Page %2$d)</string>
+
+    <!-- Favorites -->
+    <string name="favorites_title">Mes Favoris</string>
+    <string name="favorites_empty">Aucun favori pour le moment.</string>
+    <plurals name="favorites_count">
+        <item quantity="one">%d torrent enregistré</item>
+        <item quantity="other">%d torrents enregistrés</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="theme_light">Thème Clair (Light)</string>
+    <string name="theme_dark">Thème Sombre (Gris Classique)</string>
+    <string name="theme_amoled">Thème AMOLED (Noir Pur)</string>
+    <string name="theme_system">Système (Par défaut)</string>
+    <string name="settings_language">Langue</string>
+    <string name="language_system">Système (Par défaut)</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">Anglais (English)</string>
+
+    <!-- Torrent list / pagination -->
+    <string name="cd_previous">Précédent</string>
+    <string name="cd_next">Suivant</string>
+    <string name="page_label">Page %1$d</string>
+
+    <!-- Empty / error states -->
+    <string name="empty_more_results">Plus de résultats à la page %1$d.</string>
+    <string name="empty_go_back">Retour à la page précédente</string>
+    <string name="empty_no_results">Aucun résultat trouvé pour cette recherche.</string>
+    <string name="error_unknown">Erreur inconnue</string>
+    <string name="favorite_removed">Retiré des favoris</string>
+    <string name="action_undo">Annuler</string>
+    <string name="error_prefix">Erreur : %1$s</string>
+    <string name="error_not_found">Torrent introuvable. Il a peut-être été supprimé.</string>
+    <string name="error_network">Pas de connexion, ou Nyaa est injoignable.</string>
+    <string name="error_server">Nyaa a répondu par une erreur. Réessayez plus tard.</string>
+
+    <!-- Detail -->
+    <string name="detail_title">Détails du Torrent</string>
+    <string name="detail_error_title">Oups ! Erreur de chargement.</string>
+    <string name="detail_submitter_anonymous">Anonyme</string>
+    <string name="stat_size">Poids</string>
+    <string name="stat_seeders">Seeders</string>
+    <string name="stat_leechers">Leechers</string>
+    <string name="stat_completed">Téléchargement Fini</string>
+    <string name="detail_hash">Hash: %1$s</string>
+    <string name="action_open_magnet">Ouvrir le Magnet</string>
+    <string name="magnet_no_app">Aucune application torrent installée.</string>
+    <string name="cd_favorite">Favori</string>
+    <string name="cd_share">Partager</string>
+    <string name="detail_description">Description</string>
+    <string name="detail_files">Fichiers</string>
+    <string name="detail_comments_header">Commentaires (%1$d)</string>
+    <string name="detail_comments_empty">Aucun commentaire pour le moment.</string>
+    <string name="detail_share_message">Regarde ce torrent : %1$s\n\nLien : %2$s</string>
+
+    <!-- Image viewer -->
+    <string name="cd_zoom">Agrandissement</string>
+    <string name="action_close">Fermer</string>
+
+    <!-- Comments -->
+    <string name="cd_avatar">Avatar de %1$s</string>
+
+    <!-- Advanced search dialog -->
+    <string name="search_dialog_title">Recherche Avancée</string>
+    <string name="search_keywords">Mots-clés</string>
+    <string name="search_uploader">Uploader</string>
+    <string name="search_category">Catégorie</string>
+    <string name="search_sort_by">Trier par</string>
+    <string name="search_quick_filters">Mes filtres rapides</string>
+    <string name="cd_delete">Supprimer</string>
+    <string name="search_save_filters">Enregistrer ces filtres</string>
+    <string name="search_name_filter">Nommer ce filtre</string>
+    <string name="search_filter_name_hint">Nom (ex: Anime VOSTFR)</string>
+
+    <!-- Search: categories -->
+    <string name="category_all">Toutes</string>
+    <string name="category_anime">Anime</string>
+    <string name="category_audio">Audio</string>
+    <string name="category_literature">Littérature</string>
+    <string name="category_live_action">Live Action</string>
+    <string name="category_pictures">Images</string>
+    <string name="category_software">Software</string>
+
+    <!-- Search: sub-categories -->
+    <string name="subcategory_all">Tous</string>
+    <string name="subcategory_amv">AMV</string>
+    <string name="subcategory_english">Anglais</string>
+    <string name="subcategory_non_english">Non-anglais</string>
+    <string name="subcategory_raw">Raw</string>
+    <string name="subcategory_lossless">Lossless</string>
+    <string name="subcategory_lossy">Lossy</string>
+    <string name="subcategory_idol_pv">Idol/PV</string>
+    <string name="subcategory_graphics">Graphismes</string>
+    <string name="subcategory_photos">Photos</string>
+    <string name="subcategory_apps">Applis</string>
+    <string name="subcategory_games">Jeux</string>
+
+    <!-- Search: sort options -->
+    <string name="sort_date">Date</string>
+    <string name="sort_size">Taille</string>
+    <string name="sort_seeders">Seeders</string>
+    <string name="sort_leechers">Leechers</string>
+    <string name="sort_completed">Complétés</string>
+
+    <!-- Search: order -->
+    <string name="order_descending">Décroissant</string>
+    <string name="order_ascending">Croissant</string>
+
+    <!-- Nyaa quality filter (f= param) -->
+    <string name="search_filter_label">Filtre</string>
+    <string name="search_filter_none">Aucun</string>
+    <string name="search_filter_no_remakes">Sans remakes</string>
+    <string name="search_filter_trusted">Trusted uniquement</string>
+
+    <!-- Trusted / remake badges on list rows -->
+    <string name="badge_trusted">Trusted</string>
+    <string name="badge_remake">Remake</string>
+
+    <!-- .torrent file download -->
+    <string name="action_download_torrent">Télécharger le .torrent</string>
+    <string name="download_torrent_saved">Fichier .torrent enregistré.</string>
+    <string name="download_torrent_error">Échec de l\'enregistrement du fichier .torrent.</string>
+
+    <!-- Content (Sukebei toggle) -->
+    <string name="settings_content">Contenu</string>
+    <string name="enable_sukebei">Activer Sukebei (18+)</string>
+    <string name="enable_sukebei_hint">Affiche l\'index Sukebei (contenu adulte) dans la barre de navigation.</string>
+
+    <!-- Sukebei categories -->
+    <string name="category_art">Art</string>
+    <string name="category_real_life">Vie réelle</string>
+    <string name="subcategory_anime">Anime</string>
+    <string name="subcategory_doujinshi">Doujinshi</string>
+    <string name="subcategory_manga">Manga</string>
+    <string name="subcategory_pictures">Images</string>
+    <string name="subcategory_photobooks">Photobooks</string>
+    <string name="subcategory_videos">Vidéos</string>
+</resources>

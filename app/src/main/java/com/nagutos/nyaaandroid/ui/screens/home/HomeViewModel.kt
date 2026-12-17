@@ -4,67 +4,72 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.app.Application
+import androidx.annotation.StringRes
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
-import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
 import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentUI
-import kotlinx.coroutines.flow.Flow
+import com.nagutos.nyaaandroid.utils.ThemePreferences
+import com.nagutos.nyaaandroid.utils.errorMessageRes
+import com.nagutos.nyaaandroid.utils.isNotFound
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 
 sealed interface HomeUiState {
     data object Loading : HomeUiState
     data class Success(val torrents: List<TorrentUI>) : HomeUiState
-    data class Error(val message: String) : HomeUiState
+    data class Error(@StringRes val messageRes: Int) : HomeUiState
 }
 
-class HomeViewModel(
-    application: Application,
-    private val torrentRepository: TorrentRepository = TorrentRepository(),
-) : AndroidViewModel(application) {
+// Search state lives in the SavedStateHandle: it survives Android killing the app in background.
+@OptIn(SavedStateHandleSaveableApi::class)
+class HomeViewModel(application: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
+
+    private val torrentRepository = TorrentRepository()
 
     var uiState: HomeUiState by mutableStateOf(HomeUiState.Loading)
         private set
 
-    var searchQuery by mutableStateOf("")
+    var searchQuery by savedStateHandle.saveable { mutableStateOf("") }
         private set
 
-    var searchCategory by mutableStateOf("0_0")
+    var searchCategory by savedStateHandle.saveable { mutableStateOf("0_0") }
         private set
 
-    var currentPage by mutableStateOf(1)
+    var currentPage by savedStateHandle.saveable { mutableStateOf(1) }
         private set
 
-    var searchUser by mutableStateOf<String?>(null)
+    var searchUser by savedStateHandle.saveable { mutableStateOf<String?>(null) }
         private set
 
-    var searchSort by mutableStateOf("id")
+    var searchSort by savedStateHandle.saveable { mutableStateOf("id") }
         private set
 
-    var searchOrder by mutableStateOf("desc")
+    var searchOrder by savedStateHandle.saveable { mutableStateOf("desc") }
         private set
 
     // Nyaa's "f" query param: 0 = no filter, 1 = no remakes, 2 = trusted only.
-    var searchFilter by mutableStateOf(0)
+    var searchFilter by savedStateHandle.saveable { mutableStateOf(0) }
         private set
 
     // Active index (Nyaa vs Sukebei). Driven from the saved preference by the Activity.
-    var site by mutableStateOf(NyaaSite.NYAA)
+    var site by savedStateHandle.saveable { mutableStateOf(NyaaSite.NYAA) }
         private set
 
-    private val database = NyaaDatabase.getDatabase(application)
-    private val repository = FavoriteRepository(
-        database.favoriteDao(),
-        database.savedSearchDao()
-    )
+    private val repository = FavoriteRepository(application)
 
     val favoriteTorrents: StateFlow<List<FavoriteTorrent>> = repository.allFavorites
         .stateIn(
@@ -79,8 +84,18 @@ class HomeViewModel(
         initialValue = emptyList()
     )
 
+    // Declared before init, whose first load it must keep track of.
+    private var loadJob: Job? = null
+
     init {
-        loadTorrents()
+        // Start on the saved site: loading Nyaa first, only for the Activity to switch to
+        // Sukebei a moment later, would download a page for nothing.
+        viewModelScope.launch {
+            val preferences = ThemePreferences(application)
+            if (preferences.sukebeiEnabledFlow.first()) site = preferences.siteFlow.first()
+            // onSiteChanged may already have started the load while the preference was read.
+            if (loadJob == null) loadTorrents()
+        }
     }
 
     fun onSearch(
@@ -102,18 +117,8 @@ class HomeViewModel(
         loadTorrents()
     }
 
-    fun saveCurrentSearch(
-        label: String,
-        query: String,
-        category: String,
-        sort: String,
-        order: String
-    ) {
-        viewModelScope.launch {
-            repository.insertSavedSearch(
-                SavedSearch(label = label, query = query, category = category)
-            )
-        }
+    fun saveSearch(search: SavedSearch) {
+        viewModelScope.launch { repository.insertSavedSearch(search) }
     }
 
     fun deleteSavedSearch(search: SavedSearch) {
@@ -142,11 +147,10 @@ class HomeViewModel(
         onSearch("", "0_0")
     }
 
-    fun onUserSearch(username: String) {
-        searchUser = username
-        searchQuery = ""
-        currentPage = 1
-        loadTorrents()
+    /** List everything [username] uploaded on [userSite]: accounts differ between the indexes. */
+    fun onUserSearch(username: String, userSite: NyaaSite) {
+        site = userSite
+        onSearch("", "0_0", user = username)
     }
 
     fun nextPage() {
@@ -162,19 +166,13 @@ class HomeViewModel(
     }
 
     fun toggleFavorite(torrent: TorrentUI, isCurrentlyFavorite: Boolean) {
-        viewModelScope.launch {
-            if (isCurrentlyFavorite) {
-                repository.deleteById(torrent.id)
-            } else {
-                repository.addFavorite(torrent)
-            }
-        }
+        viewModelScope.launch { repository.toggle(torrent, isCurrentlyFavorite) }
     }
 
-    fun isFavorite(torrentId: String): Flow<Boolean> = repository.isFavorite(torrentId)
-
     fun loadTorrents() {
-        viewModelScope.launch {
+        // Drop the previous load: a slow, outdated answer must not replace the newer list.
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             uiState = HomeUiState.Loading
             try {
                 val items = torrentRepository.getTorrents(
@@ -190,9 +188,12 @@ class HomeViewModel(
                 // Keep the (empty) success state on out-of-range pages so the UI can offer
                 // to step back instead of showing an error.
                 uiState = HomeUiState.Success(items)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrents", e)
-                uiState = HomeUiState.Error(e.message ?: "Erreur inconnue")
+                // Nyaa answers 404 for an unknown uploader: that is a search without results.
+                uiState = if (e.isNotFound()) HomeUiState.Success(emptyList()) else HomeUiState.Error(e.errorMessageRes())
             }
         }
     }

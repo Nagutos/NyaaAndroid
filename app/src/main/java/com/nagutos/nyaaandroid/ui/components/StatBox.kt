@@ -1,6 +1,5 @@
 package com.nagutos.nyaaandroid.ui.components
 
-import android.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
