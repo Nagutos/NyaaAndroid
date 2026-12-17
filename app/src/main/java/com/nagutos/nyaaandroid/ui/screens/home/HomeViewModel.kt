@@ -7,6 +7,9 @@ import android.app.Application
 import androidx.annotation.StringRes
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
@@ -29,37 +32,39 @@ sealed interface HomeUiState {
     data class Error(@StringRes val messageRes: Int) : HomeUiState
 }
 
-class HomeViewModel(application: Application) : AndroidViewModel(application) {
+// Search state lives in the SavedStateHandle: it survives Android killing the app in background.
+@OptIn(SavedStateHandleSaveableApi::class)
+class HomeViewModel(application: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
 
     private val torrentRepository = TorrentRepository()
 
     var uiState: HomeUiState by mutableStateOf(HomeUiState.Loading)
         private set
 
-    var searchQuery by mutableStateOf("")
+    var searchQuery by savedStateHandle.saveable { mutableStateOf("") }
         private set
 
-    var searchCategory by mutableStateOf("0_0")
+    var searchCategory by savedStateHandle.saveable { mutableStateOf("0_0") }
         private set
 
-    var currentPage by mutableStateOf(1)
+    var currentPage by savedStateHandle.saveable { mutableStateOf(1) }
         private set
 
-    var searchUser by mutableStateOf<String?>(null)
+    var searchUser by savedStateHandle.saveable { mutableStateOf<String?>(null) }
         private set
 
-    var searchSort by mutableStateOf("id")
+    var searchSort by savedStateHandle.saveable { mutableStateOf("id") }
         private set
 
-    var searchOrder by mutableStateOf("desc")
+    var searchOrder by savedStateHandle.saveable { mutableStateOf("desc") }
         private set
 
     // Nyaa's "f" query param: 0 = no filter, 1 = no remakes, 2 = trusted only.
-    var searchFilter by mutableStateOf(0)
+    var searchFilter by savedStateHandle.saveable { mutableStateOf(0) }
         private set
 
     // Active index (Nyaa vs Sukebei). Driven from the saved preference by the Activity.
-    var site by mutableStateOf(NyaaSite.NYAA)
+    var site by savedStateHandle.saveable { mutableStateOf(NyaaSite.NYAA) }
         private set
 
     private val repository = FavoriteRepository(application)
