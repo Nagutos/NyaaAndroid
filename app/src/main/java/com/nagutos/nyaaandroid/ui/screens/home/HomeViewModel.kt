@@ -36,9 +36,12 @@ sealed interface HomeUiState {
 
 // Search state lives in the SavedStateHandle: it survives Android killing the app in background.
 @OptIn(SavedStateHandleSaveableApi::class)
-class HomeViewModel(application: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
-
-    private val torrentRepository = TorrentRepository()
+// @JvmOverloads keeps the (Application, SavedStateHandle) constructor the default factory looks for.
+class HomeViewModel @JvmOverloads constructor(
+    application: Application,
+    savedStateHandle: SavedStateHandle,
+    private val torrentRepository: TorrentRepository = TorrentRepository()
+) : AndroidViewModel(application) {
 
     var uiState: HomeUiState by mutableStateOf(HomeUiState.Loading)
         private set

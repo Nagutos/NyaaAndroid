@@ -6,6 +6,7 @@ import com.nagutos.nyaaandroid.model.TorrentUI
 import com.nagutos.nyaaandroid.network.NyaaApiService
 import com.nagutos.nyaaandroid.network.NyaaHtmlParser
 import com.nagutos.nyaaandroid.network.NyaaNetwork
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -18,7 +19,8 @@ import java.net.URI
  * (TorrentUI / TorrentDetail). Fetching and Jsoup parsing run on Dispatchers.IO.
  */
 class TorrentRepository(
-    private val api: NyaaApiService = NyaaNetwork.api
+    private val api: NyaaApiService = NyaaNetwork.api,
+    private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     suspend fun getTorrents(
         query: String,
@@ -29,7 +31,7 @@ class TorrentRepository(
         order: String,
         filter: Int = 0,
         site: NyaaSite = NyaaSite.NYAA
-    ): List<TorrentUI> = withContext(Dispatchers.IO) {
+    ): List<TorrentUI> = withContext(io) {
         val url = "${site.baseUrl}/".toHttpUrl().newBuilder().apply {
             addQueryParameter("f", filter.toString())
             addQueryParameter("c", category)
@@ -45,12 +47,12 @@ class TorrentRepository(
     }
 
     /** Fetch the raw bytes of a resource (e.g. a .torrent file) for saving to user storage. */
-    suspend fun downloadBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
+    suspend fun downloadBytes(url: String): ByteArray = withContext(io) {
         requireNyaaHost(url)
         api.getHtml(url).bytes()
     }
 
-    suspend fun getDetail(url: String): TorrentDetail = withContext(Dispatchers.IO) {
+    suspend fun getDetail(url: String): TorrentDetail = withContext(io) {
         // detailUrl is absolute for new listings; older favorites may still hold a relative
         // "/view/id", which predates Sukebei support and is therefore always a nyaa.si link.
         val absolute = if (url.startsWith("http")) url else "${NyaaSite.NYAA.baseUrl}$url"
