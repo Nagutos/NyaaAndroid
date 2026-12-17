@@ -149,6 +149,24 @@
     <string name="settings_content">Contenu</string>
     <string name="enable_sukebei">Activer Sukebei (18+)</string>
     <string name="enable_sukebei_hint">Affiche l\'index Sukebei (contenu adulte) dans la barre de navigation.</string>
+    <string name="settings_backup">Sauvegarde</string>
+    <string name="settings_backup_hint">Les favoris et recherches enregistrées restent uniquement sur ce téléphone. Les exporter dans un fichier permet de les garder en changeant de téléphone.</string>
+    <string name="backup_export">Exporter</string>
+    <string name="backup_import">Importer</string>
+    <string name="backup_exported">Favoris et recherches exportés</string>
+    <string name="backup_imported">%1$s et %2$s ajoutés</string>
+    <plurals name="backup_favorites">
+        <item quantity="one">%d favori</item>
+        <item quantity="many">%d favoris</item>
+        <item quantity="other">%d favoris</item>
+    </plurals>
+    <plurals name="backup_searches">
+        <item quantity="one">%d recherche</item>
+        <item quantity="many">%d recherches</item>
+        <item quantity="other">%d recherches</item>
+    </plurals>
+    <string name="backup_export_error">Impossible d\'écrire le fichier</string>
+    <string name="backup_import_error">Ce fichier n\'est pas une sauvegarde NyaaAndroid</string>
 
     <!-- Sukebei categories -->
     <string name="category_art">Art</string>

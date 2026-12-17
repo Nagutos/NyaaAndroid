@@ -5,6 +5,7 @@ import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
 import com.nagutos.nyaaandroid.model.TorrentUI
+import kotlinx.coroutines.flow.first
 
 class FavoriteRepository(context: Context) {
 
@@ -47,5 +48,25 @@ class FavoriteRepository(context: Context) {
 
     suspend fun deleteSavedSearch(search: SavedSearch) {
         savedSearchDao.deleteSearch(search)
+    }
+
+    suspend fun exportBackup() = Backup(allFavorites.first(), allSavedSearches.first())
+
+    /**
+     * Adds what [backup] holds and is not here yet; nothing already saved is changed.
+     * Returns how many favorites and saved searches were added.
+     */
+    suspend fun importBackup(backup: Backup): Pair<Int, Int> {
+        val knownIds = allFavorites.first().map { it.id }.toSet()
+        val newFavorites = backup.favorites.filter { it.id !in knownIds }.distinctBy { it.id }
+        newFavorites.forEach { favoriteDao.insertFavorite(it) }
+
+        // A saved search has no natural id: it is the same search when every setting matches.
+        fun SavedSearch.key() = listOf(label, query, category, sort, order, site, filter, user)
+        val knownSearches = allSavedSearches.first().map { it.key() }.toSet()
+        val newSearches = backup.searches.filter { it.key() !in knownSearches }.distinctBy { it.key() }
+        newSearches.forEach { savedSearchDao.insertSearch(it.copy(id = 0)) }
+
+        return newFavorites.size to newSearches.size
     }
 }

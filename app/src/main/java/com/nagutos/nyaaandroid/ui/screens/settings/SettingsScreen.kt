@@ -1,6 +1,19 @@
 package com.nagutos.nyaaandroid.ui.screens.settings
 
 import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
+import com.nagutos.nyaaandroid.data.repository.parseBackup
+import com.nagutos.nyaaandroid.data.repository.toJson
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +50,48 @@ fun SettingsScreen(
     val context = LocalContext.current
     val currentLanguage by themePreferences.languageFlow.collectAsState(initial = AppLanguage.SYSTEM)
     val sukebeiEnabled by themePreferences.sukebeiEnabledFlow.collectAsState(initial = false)
+
+    val repository = remember { FavoriteRepository(context.applicationContext) }
+    val exportedMessage = stringResource(R.string.backup_exported)
+    val exportError = stringResource(R.string.backup_export_error)
+    val importError = stringResource(R.string.backup_import_error)
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = runCatching {
+                val json = repository.exportBackup().toJson()
+                withContext(Dispatchers.IO) {
+                    // "wt" truncates: the user may have picked an existing, longer file.
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray()) }
+                        ?: error("Could not open $uri")
+                }
+            }.isSuccess
+            Toast.makeText(context, if (ok) exportedMessage else exportError, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val added = runCatching {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_BACKUP_BYTES) }
+                        ?: error("Could not open $uri")
+                }
+                repository.importBackup(parseBackup(text.decodeToString()))
+            }.getOrNull()
+            val message = if (added == null) importError
+                else context.getString(
+                    R.string.backup_imported,
+                    context.resources.getQuantityString(R.plurals.backup_favorites, added.first, added.first),
+                    context.resources.getQuantityString(R.plurals.backup_searches, added.second, added.second)
+                )
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -129,8 +184,50 @@ fun SettingsScreen(
                     }
                 )
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- Backup (cloud backup is off, so this is how favorites survive a new phone) ---
+            Text(
+                text = stringResource(R.string.settings_backup),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.settings_backup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("nyaaandroid-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json") },
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.backup_export)) }
+                OutlinedButton(
+                    // Some file managers label .json as text or as an unknown type.
+                    onClick = { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.backup_import)) }
+            }
         }
     }
+}
+
+/** A real backup is a few hundred KB at most; refuse anything far bigger before parsing it. */
+private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+
+private fun InputStream.readAtMost(limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val n = read(buffer)
+        if (n < 0) break
+        out.write(buffer, 0, n)
+        require(out.size() <= limit) { "Backup file too large" }
+    }
+    return out.toByteArray()
 }
 
 /**
