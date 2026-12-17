@@ -16,6 +16,7 @@ import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import com.nagutos.nyaaandroid.model.TorrentUI
 import com.nagutos.nyaaandroid.utils.errorMessageRes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,8 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
             uiState = DetailUiState.Loading
             try {
                 uiState = DetailUiState.Success(torrentRepository.getDetail(url))
+            } catch (e: CancellationException) {
+                throw e // leaving the screen is not a failure
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrent detail for $url", e)
                 uiState = DetailUiState.Error(e.errorMessageRes())
