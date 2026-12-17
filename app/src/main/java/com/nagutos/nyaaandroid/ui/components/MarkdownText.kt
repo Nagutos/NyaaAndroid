@@ -3,6 +3,7 @@ package com.nagutos.nyaaandroid.ui.components
 import android.text.Layout
 import android.text.Spannable
 import android.text.Spanned
+import android.content.Context
 import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.background
@@ -58,106 +59,24 @@ fun MarkdownText(
     val colorScheme = MaterialTheme.colorScheme
 
     var selectedImageUrl by remember { mutableStateOf<String?>(null) }
+    val onImageClick = remember { { url: String -> selectedImageUrl = url } }
 
-    val onImageClick = rememberUpdatedState { url: String ->
-        selectedImageUrl = url
+    // One engine per theme, shared by every comment, built on the app context so it never
+    // holds an Activity. Keyed on colorScheme (one of Theme.kt's constants) so switching theme
+    // rebuilds it with the new table/heading colors.
+    val markwon = remember(colorScheme) {
+        markwonCache.getOrPut(colorScheme) { buildMarkwon(context.applicationContext, colorScheme) }
     }
-
-    // Keyed on colorScheme so switching theme (e.g. Light <-> AMOLED) rebuilds Markwon with
-    // the new table/heading colors instead of keeping the ones captured at first composition.
-    val markwon = remember(context, colorScheme) {
-        val tableTheme = TableTheme.Builder()
-            .tableBorderColor(colorScheme.outline.toArgb())
-            .tableBorderWidth(1)
-            .tableCellPadding(4)
-            .tableHeaderRowBackgroundColor(colorScheme.surfaceVariant.toArgb())
-            .tableEvenRowBackgroundColor(colorScheme.surface.toArgb())
-            .tableOddRowBackgroundColor(colorScheme.surfaceVariant.toArgb())
-            .build()
-
-        Markwon.builder(context)
-            // Nyaa renders its markdown with markdown-it using `breaks:true`, so a single
-            // newline becomes a <br>. Markwon (commonmark) would collapse it to a space and
-            // flatten the layout. This plugin restores the soft-break-as-newline behavior.
-            .usePlugin(SoftBreakAddsNewLinePlugin.create())
-            .usePlugin(HtmlPlugin.create())
-            .usePlugin(StrikethroughPlugin.create())
-            .usePlugin(TablePlugin.create(tableTheme))
-            .usePlugin(LinkifyPlugin.create())
-            // Give each markdown image a sized placeholder so Markwon reserves space up
-            // front (less layout jump on load) and the image fades in instead of popping.
-            .usePlugin(CoilImagesPlugin.create(object : CoilImagesPlugin.CoilStore {
-                override fun load(drawable: AsyncDrawable): ImageRequest {
-                    return ImageRequest.Builder(context)
-                        // Every image goes through here, whatever its syntax (Markdown, reference
-                        // or HTML <img>), so none can reach a third-party host directly.
-                        .data(proxifyImageUrl(drawable.destination))
-                        .crossfade(true)
-                        .placeholder(R.drawable.markdown_image_placeholder)
-                        .error(R.drawable.markdown_image_placeholder)
-                        .build()
-                }
-
-                override fun cancel(disposable: Disposable) {
-                    disposable.dispose()
-                }
-            }, context.imageLoader))
-            .usePlugin(object : AbstractMarkwonPlugin() {
-                override fun configureTheme(builder: MarkwonTheme.Builder) {
-                    builder
-                        .headingBreakHeight(0)
-                        .headingTextSizeMultipliers(floatArrayOf(1.4f, 1.3f, 1.2f, 1.1f, 1f, 1f))
-                        .build()
-                }
-
-                override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
-                    builder.imageSizeResolver(ImageSizeResolverDef())
-                    // Descriptions and comments are untrusted. Only follow web and magnet
-                    // links when tapped; silently ignore dangerous schemes (intent:, file:,
-                    // content:, javascript:, ...) that could trigger unexpected actions.
-                    val default = LinkResolverDef()
-                    builder.linkResolver { view, link ->
-                        when (android.net.Uri.parse(link).scheme?.lowercase()) {
-                            "http", "https", "magnet" -> default.resolve(view, link)
-                            else -> Unit
-                        }
-                    }
-                }
-
-                override fun afterSetText(textView: TextView) {
-                    val spannable = textView.text as? Spannable ?: return
-
-                    val spans = spannable.getSpans(0, spannable.length, AsyncDrawableSpan::class.java)
-
-                    for (span in spans) {
-                        val start = spannable.getSpanStart(span)
-                        val end = spannable.getSpanEnd(span)
-
-                        val existing = spannable.getSpans(start, end, ClickableSpan::class.java)
-                        if (existing.isEmpty()) {
-                            spannable.setSpan(object : ClickableSpan() {
-                                override fun onClick(widget: View) {
-                                    onImageClick.value(span.drawable.destination)
-                                }
-
-                                override fun updateDrawState(ds: TextPaint) {
-                                    ds.isUnderlineText = false
-                                }
-                            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        }
-                    }
-                }
-            })
-            .build()
-    }
+    // Parse once per text, not on every update of the view.
+    val spanned = remember(markdown, markwon) { markwon.toMarkdown(sanitizeNyaaMarkdown(markdown)) }
 
     Box(modifier = modifier) {
         AndroidView(
             modifier = Modifier.fillMaxWidth(),
             factory = { ctx ->
                 TextView(ctx).apply {
-                    setTextColor(colorScheme.onSurface.toArgb())
-                    setLinkTextColor(colorScheme.primary.toArgb())
+                    // The shared engine's image ClickableSpan finds this view's handler here.
+                    tag = onImageClick
                     textSize = 14f
                     // Selectable text (long-press copy) + reliable link clicks inside the
                     // scrolling LazyColumn. LinkMovementMethodCompat fixes the touch-interception
@@ -169,18 +88,106 @@ fun MarkdownText(
                 }
             },
             update = { textView ->
-                // Re-apply colors here too so a theme change recolors the base text/links,
+                // Re-apply colors here so a theme change recolors the base text/links,
                 // not only the Markwon spans (factory runs once, update runs on recomposition).
                 textView.setTextColor(colorScheme.onSurface.toArgb())
                 textView.setLinkTextColor(colorScheme.primary.toArgb())
-                val fixedMarkdown = sanitizeNyaaMarkdown(markdown)
-                markwon.setMarkdown(textView, fixedMarkdown)
+                markwon.setParsedMarkdown(textView, spanned)
             }
         )
         selectedImageUrl?.let { url ->
             FullScreenImageDialog(url = url, onDismiss = { selectedImageUrl = null })
         }
     }
+}
+
+private val markwonCache = HashMap<ColorScheme, Markwon>()
+
+private fun buildMarkwon(context: Context, colorScheme: ColorScheme): Markwon {
+    val tableTheme = TableTheme.Builder()
+        .tableBorderColor(colorScheme.outline.toArgb())
+        .tableBorderWidth(1)
+        .tableCellPadding(4)
+        .tableHeaderRowBackgroundColor(colorScheme.surfaceVariant.toArgb())
+        .tableEvenRowBackgroundColor(colorScheme.surface.toArgb())
+        .tableOddRowBackgroundColor(colorScheme.surfaceVariant.toArgb())
+        .build()
+
+    return Markwon.builder(context)
+        // Nyaa renders its markdown with markdown-it using `breaks:true`, so a single
+        // newline becomes a <br>. Markwon (commonmark) would collapse it to a space and
+        // flatten the layout. This plugin restores the soft-break-as-newline behavior.
+        .usePlugin(SoftBreakAddsNewLinePlugin.create())
+        .usePlugin(HtmlPlugin.create())
+        .usePlugin(StrikethroughPlugin.create())
+        .usePlugin(TablePlugin.create(tableTheme))
+        .usePlugin(LinkifyPlugin.create())
+        // Give each markdown image a sized placeholder so Markwon reserves space up
+        // front (less layout jump on load) and the image fades in instead of popping.
+        .usePlugin(CoilImagesPlugin.create(object : CoilImagesPlugin.CoilStore {
+            override fun load(drawable: AsyncDrawable): ImageRequest {
+                return ImageRequest.Builder(context)
+                    // Every image goes through here, whatever its syntax (Markdown, reference
+                    // or HTML <img>), so none can reach a third-party host directly.
+                    .data(proxifyImageUrl(drawable.destination))
+                    .crossfade(true)
+                    .placeholder(R.drawable.markdown_image_placeholder)
+                    .error(R.drawable.markdown_image_placeholder)
+                    .build()
+            }
+
+            override fun cancel(disposable: Disposable) {
+                disposable.dispose()
+            }
+        }, context.imageLoader))
+        .usePlugin(object : AbstractMarkwonPlugin() {
+            override fun configureTheme(builder: MarkwonTheme.Builder) {
+                builder
+                    .headingBreakHeight(0)
+                    .headingTextSizeMultipliers(floatArrayOf(1.4f, 1.3f, 1.2f, 1.1f, 1f, 1f))
+                    .build()
+            }
+
+            override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
+                builder.imageSizeResolver(ImageSizeResolverDef())
+                // Descriptions and comments are untrusted. Only follow web and magnet
+                // links when tapped; silently ignore dangerous schemes (intent:, file:,
+                // content:, javascript:, ...) that could trigger unexpected actions.
+                val default = LinkResolverDef()
+                builder.linkResolver { view, link ->
+                    when (android.net.Uri.parse(link).scheme?.lowercase()) {
+                        "http", "https", "magnet" -> default.resolve(view, link)
+                        else -> Unit
+                    }
+                }
+            }
+
+            override fun afterSetText(textView: TextView) {
+                val spannable = textView.text as? Spannable ?: return
+
+                val spans = spannable.getSpans(0, spannable.length, AsyncDrawableSpan::class.java)
+
+                for (span in spans) {
+                    val start = spannable.getSpanStart(span)
+                    val end = spannable.getSpanEnd(span)
+
+                    val existing = spannable.getSpans(start, end, ClickableSpan::class.java)
+                    if (existing.isEmpty()) {
+                        spannable.setSpan(object : ClickableSpan() {
+                            override fun onClick(widget: View) {
+                                @Suppress("UNCHECKED_CAST")
+                                (widget.tag as? (String) -> Unit)?.invoke(span.drawable.destination)
+                            }
+
+                            override fun updateDrawState(ds: TextPaint) {
+                                ds.isUnderlineText = false
+                            }
+                        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+            }
+        })
+        .build()
 }
 
 @Composable
