@@ -8,7 +8,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
-import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
 import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
@@ -60,11 +59,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     var site by mutableStateOf(NyaaSite.NYAA)
         private set
 
-    private val database = NyaaDatabase.getDatabase(application)
-    private val repository = FavoriteRepository(
-        database.favoriteDao(),
-        database.savedSearchDao()
-    )
+    private val repository = FavoriteRepository(application)
 
     val favoriteTorrents: StateFlow<List<FavoriteTorrent>> = repository.allFavorites
         .stateIn(
@@ -164,13 +159,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleFavorite(torrent: TorrentUI, isCurrentlyFavorite: Boolean) {
-        viewModelScope.launch {
-            if (isCurrentlyFavorite) {
-                repository.deleteById(torrent.id)
-            } else {
-                repository.addFavorite(torrent)
-            }
-        }
+        viewModelScope.launch { repository.toggle(torrent, isCurrentlyFavorite) }
     }
 
     fun loadTorrents() {

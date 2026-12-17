@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
-import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.TorrentDetail
@@ -37,10 +36,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
 
     private val torrentRepository = TorrentRepository()
 
-    private val favoriteRepository = FavoriteRepository(
-        NyaaDatabase.getDatabase(application).favoriteDao(),
-        NyaaDatabase.getDatabase(application).savedSearchDao()
-    )
+    private val favoriteRepository = FavoriteRepository(application)
 
     var uiState: DetailUiState by mutableStateOf(DetailUiState.Loading)
         private set
@@ -97,13 +93,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleFavorite(torrent: TorrentUI, isCurrentlyFavorite: Boolean) {
-        viewModelScope.launch {
-            if (isCurrentlyFavorite) {
-                favoriteRepository.deleteById(torrent.id)
-            } else {
-                favoriteRepository.addFavorite(torrent)
-            }
-        }
+        viewModelScope.launch { favoriteRepository.toggle(torrent, isCurrentlyFavorite) }
     }
 
     private companion object {

@@ -1,34 +1,39 @@
 package com.nagutos.nyaaandroid.data.repository
 
-import com.nagutos.nyaaandroid.data.local.entity.FavoriteDao
+import android.content.Context
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
+import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
-import com.nagutos.nyaaandroid.data.local.entity.SavedSearchDao
 import com.nagutos.nyaaandroid.model.TorrentUI
 
-class FavoriteRepository(private val favoriteDao: FavoriteDao,
-                         private val savedSearchDao: SavedSearchDao){
+class FavoriteRepository(context: Context) {
+
+    private val database = NyaaDatabase.getDatabase(context)
+    private val favoriteDao = database.favoriteDao()
+    private val savedSearchDao = database.savedSearchDao()
 
     val allFavorites = favoriteDao.getAllFavorites()
 
     val allSavedSearches = savedSearchDao.getAllSavedSearches()
 
-    suspend fun addFavorite(torrent: TorrentUI) {
-        val favorite = FavoriteTorrent(
-            id = torrent.id,
-            title = torrent.title,
-            category = torrent.category,
-            size = torrent.size,
-            date = torrent.date,
-            seeders = torrent.seeders.toString(),
-            leechers = torrent.leechers.toString(),
-            detailUrl = torrent.detailUrl
+    /** Remove [torrent] from the favorites if [isFavorite], add it otherwise. */
+    suspend fun toggle(torrent: TorrentUI, isFavorite: Boolean) {
+        if (isFavorite) {
+            favoriteDao.deleteById(torrent.id)
+            return
+        }
+        favoriteDao.insertFavorite(
+            FavoriteTorrent(
+                id = torrent.id,
+                title = torrent.title,
+                category = torrent.category,
+                size = torrent.size,
+                date = torrent.date,
+                seeders = torrent.seeders.toString(),
+                leechers = torrent.leechers.toString(),
+                detailUrl = torrent.detailUrl
+            )
         )
-        favoriteDao.insertFavorite(favorite)
-    }
-
-    suspend fun deleteById(torrentId: String) {
-        favoriteDao.deleteById(torrentId)
     }
 
     suspend fun insertSavedSearch(search: SavedSearch) {
