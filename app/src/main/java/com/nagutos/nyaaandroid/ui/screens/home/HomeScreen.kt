@@ -131,14 +131,8 @@ fun HomeScreen(
                 }
 
                 when (val state = viewModel.uiState) {
-                    is HomeUiState.Loading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
+                    // The pull-to-refresh indicator above already shows every load.
+                    is HomeUiState.Loading -> Unit
 
                     is HomeUiState.Error -> {
                         ErrorView(message = stringResource(state.messageRes), onRetry = { viewModel.loadTorrents() })
