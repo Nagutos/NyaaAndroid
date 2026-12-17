@@ -17,12 +17,14 @@ import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentUI
+import com.nagutos.nyaaandroid.utils.ThemePreferences
 import com.nagutos.nyaaandroid.utils.errorMessageRes
 import com.nagutos.nyaaandroid.utils.isNotFound
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 
@@ -86,7 +88,14 @@ class HomeViewModel(application: Application, savedStateHandle: SavedStateHandle
     private var loadJob: Job? = null
 
     init {
-        loadTorrents()
+        // Start on the saved site: loading Nyaa first, only for the Activity to switch to
+        // Sukebei a moment later, would download a page for nothing.
+        viewModelScope.launch {
+            val preferences = ThemePreferences(application)
+            if (preferences.sukebeiEnabledFlow.first()) site = preferences.siteFlow.first()
+            // onSiteChanged may already have started the load while the preference was read.
+            if (loadJob == null) loadTorrents()
+        }
     }
 
     fun onSearch(
