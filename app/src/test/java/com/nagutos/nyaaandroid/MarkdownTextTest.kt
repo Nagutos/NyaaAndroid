@@ -25,6 +25,12 @@ class MarkdownTextTest {
     }
 
     @Test
+    fun codeBlocksAreLeftIntact() {
+        val markdown = "text\n```\n| ![a](u) | b |\n| c | d |\n```"
+        assertEquals(markdown, sanitizeNyaaMarkdown(markdown))
+    }
+
+    @Test
     fun imageTitleIsLeftIntact() {
         val markdown = "![a](https://h.example/a.jpg \"title\")"
         assertEquals(markdown, sanitizeNyaaMarkdown(markdown))

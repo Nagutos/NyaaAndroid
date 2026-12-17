@@ -295,11 +295,15 @@ fun sanitizeNyaaMarkdown(input: String): String {
     val lines = text.split("\n")
     val finalOutput = mutableListOf<String>()
     var i = 0
+    var inCodeBlock = false
 
     while (i < lines.size) {
         val line = lines[i].trim()
 
-        if (line.startsWith("|")) {
+        // A fenced code block is shown as typed: its lines are never tables.
+        if (line.startsWith("```") || line.startsWith("~~~")) inCodeBlock = !inCodeBlock
+
+        if (!inCodeBlock && line.startsWith("|")) {
             val tableRows = mutableListOf<String>()
             var hasImage = false
             var j = i
