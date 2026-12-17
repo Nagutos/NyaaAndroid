@@ -3,6 +3,7 @@ package com.nagutos.nyaaandroid.utils
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.nagutos.nyaaandroid.model.NyaaSite
@@ -31,6 +32,8 @@ private val THEME_KEY = stringPreferencesKey("app_theme")
 private val LANGUAGE_KEY = stringPreferencesKey("app_language")
 private val SITE_KEY = stringPreferencesKey("app_site")
 private val SUKEBEI_ENABLED_KEY = booleanPreferencesKey("sukebei_enabled")
+private val RELEASE_ALERTS_KEY = booleanPreferencesKey("release_alerts")
+private fun lastSeenKey(searchId: Int) = longPreferencesKey("release_alert_last_$searchId")
 
 class ThemePreferences(private val context: Context) {
 
@@ -95,6 +98,21 @@ class ThemePreferences(private val context: Context) {
         context.dataStore.edit { preferences ->
             preferences[SUKEBEI_ENABLED_KEY] = enabled
         }
+    }
+
+    // Off by default: checking saved searches in the background is the user's choice.
+    val releaseAlertsFlow: Flow<Boolean> = context.dataStore.data
+        .map { preferences -> preferences[RELEASE_ALERTS_KEY] ?: false }
+
+    suspend fun setReleaseAlerts(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[RELEASE_ALERTS_KEY] = enabled }
+    }
+
+    /** Number of the newest torrent already seen for a saved search, null before its first check. */
+    suspend fun lastSeenRelease(searchId: Int): Long? = context.dataStore.data.first()[lastSeenKey(searchId)]
+
+    suspend fun setLastSeenRelease(searchId: Int, torrentNumber: Long) {
+        context.dataStore.edit { preferences -> preferences[lastSeenKey(searchId)] = torrentNumber }
     }
 }
 

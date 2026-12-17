@@ -1,6 +1,9 @@
 package com.nagutos.nyaaandroid.ui.screens.settings
 
+import android.Manifest
 import android.app.Activity
+import android.os.Build
+import com.nagutos.nyaaandroid.alerts.scheduleReleaseAlerts
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +53,21 @@ fun SettingsScreen(
     val context = LocalContext.current
     val currentLanguage by themePreferences.languageFlow.collectAsState(initial = AppLanguage.SYSTEM)
     val sukebeiEnabled by themePreferences.sukebeiEnabledFlow.collectAsState(initial = false)
+
+    val releaseAlerts by themePreferences.releaseAlertsFlow.collectAsState(initial = false)
+    val setReleaseAlerts = { enabled: Boolean ->
+        scope.launch {
+            themePreferences.setReleaseAlerts(enabled)
+            scheduleReleaseAlerts(context.applicationContext, enabled)
+        }
+    }
+    val permissionDenied = stringResource(R.string.alerts_permission_denied)
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) setReleaseAlerts(true)
+        else Toast.makeText(context, permissionDenied, Toast.LENGTH_LONG).show()
+    }
 
     val repository = remember { FavoriteRepository(context.applicationContext) }
     val exportedMessage = stringResource(R.string.backup_exported)
@@ -185,6 +203,43 @@ fun SettingsScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- Release alerts ---
+            Text(
+                text = stringResource(R.string.settings_alerts),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.alerts_enable),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = stringResource(R.string.alerts_enable_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = releaseAlerts,
+                    onCheckedChange = { enabled ->
+                        // Android 13+ asks the user before an app may post notifications.
+                        if (enabled && Build.VERSION.SDK_INT >= 33) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            setReleaseAlerts(enabled)
+                        }
+                    }
+                )
+            }
             Spacer(modifier = Modifier.height(24.dp))
 
             // --- Backup (cloud backup is off, so this is how favorites survive a new phone) ---

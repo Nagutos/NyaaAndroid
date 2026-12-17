@@ -110,6 +110,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation("androidx.datastore:datastore-preferences:1.2.1")
+    // Periodic check of saved searches for new releases.
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // --- Navigation ---
     implementation("androidx.navigation:navigation-compose:2.9.8")
     // --- Network (Retrofit) ---

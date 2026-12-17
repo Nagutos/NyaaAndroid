@@ -155,6 +155,15 @@
     <string name="backup_import">Import</string>
     <string name="backup_exported">Favorites and searches exported</string>
     <string name="backup_imported">%1$s and %2$s added</string>
+    <string name="settings_alerts">Release alerts</string>
+    <string name="alerts_enable">Notify new releases</string>
+    <string name="alerts_enable_hint">Checks your saved searches every few hours and notifies new torrents.</string>
+    <string name="alerts_permission_denied">Notifications are blocked for this app</string>
+    <string name="alerts_channel">New releases</string>
+    <plurals name="alerts_new_releases">
+        <item quantity="one">%1$d new torrent · %2$s</item>
+        <item quantity="other">%1$d new torrents · %2$s</item>
+    </plurals>
     <plurals name="backup_favorites">
         <item quantity="one">%d favorite</item>
         <item quantity="other">%d favorites</item>
