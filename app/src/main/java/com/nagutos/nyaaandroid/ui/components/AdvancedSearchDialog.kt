@@ -48,7 +48,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +145,10 @@ fun AdvancedSearchDialog(
     var showSaveDialog by remember { mutableStateOf(false) }
     var filterLabel by remember { mutableStateOf("") }
 
+    val submit = {
+        onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
+    }
+
     val mainCategories = if (site == NyaaSite.SUKEBEI) MAIN_CATEGORIES_SUKEBEI else MAIN_CATEGORIES
     val selectedMainId = selectedCategory.substringBefore("_")
     val selectedMain = mainCategories.firstOrNull { it.id == selectedMainId } ?: mainCategories.first()
@@ -187,6 +194,8 @@ fun AdvancedSearchDialog(
                         }
                     }
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -205,6 +214,8 @@ fun AdvancedSearchDialog(
                         }
                     }
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -361,9 +372,7 @@ fun AdvancedSearchDialog(
                 ) { Text(stringResource(R.string.action_reset)) }
 
                 Button(
-                    onClick = {
-                        onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
-                    },
+                    onClick = submit,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
