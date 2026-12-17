@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.app.Application
+import androidx.annotation.StringRes
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,8 @@ import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.TorrentUI
+import com.nagutos.nyaaandroid.utils.errorMessageRes
+import com.nagutos.nyaaandroid.utils.isNotFound
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 sealed interface HomeUiState {
     data object Loading : HomeUiState
     data class Success(val torrents: List<TorrentUI>) : HomeUiState
-    data class Error(val message: String?) : HomeUiState
+    data class Error(@StringRes val messageRes: Int) : HomeUiState
 }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -175,7 +178,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrents", e)
-                uiState = HomeUiState.Error(e.message)
+                // Nyaa answers 404 for an unknown uploader: that is a search without results.
+                uiState = if (e.isNotFound()) HomeUiState.Success(emptyList()) else HomeUiState.Error(e.errorMessageRes())
             }
         }
     }

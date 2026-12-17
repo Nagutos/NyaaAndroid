@@ -52,6 +52,9 @@
     <string name="empty_no_results">No results found for this search.</string>
     <string name="error_unknown">Unknown error</string>
     <string name="error_prefix">Error: %1$s</string>
+    <string name="error_not_found">Torrent not found. It may have been deleted.</string>
+    <string name="error_network">No connection, or Nyaa cannot be reached.</string>
+    <string name="error_server">Nyaa answered with an error. Try again later.</string>
 
     <!-- Detail -->
     <string name="detail_title">Torrent Details</string>

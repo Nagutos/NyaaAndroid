@@ -42,13 +42,13 @@ fun EmptyStateView(page: Int, onGoBack: () -> Unit) {
 }
 
 @Composable
-fun ErrorView(message: String?, onRetry: () -> Unit) {
+fun ErrorView(message: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(stringResource(R.string.error_prefix, message ?: stringResource(R.string.error_unknown)), color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.error_prefix, message), color = MaterialTheme.colorScheme.error)
         Spacer(modifier = Modifier.height(8.dp))
         Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
     }

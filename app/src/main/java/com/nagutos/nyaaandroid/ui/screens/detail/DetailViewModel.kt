@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +15,7 @@ import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.TorrentDetail
 import com.nagutos.nyaaandroid.model.TorrentUI
+import com.nagutos.nyaaandroid.utils.errorMessageRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +27,7 @@ import java.io.IOException
 sealed interface DetailUiState {
     data object Loading : DetailUiState
     data class Success(val detail: TorrentDetail) : DetailUiState
-    data class Error(val message: String?) : DetailUiState
+    data class Error(@StringRes val messageRes: Int) : DetailUiState
 }
 
 /**
@@ -55,7 +57,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
                 uiState = DetailUiState.Success(torrentRepository.getDetail(url))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load torrent detail for $url", e)
-                uiState = DetailUiState.Error(e.message)
+                uiState = DetailUiState.Error(e.errorMessageRes())
             }
         }
     }

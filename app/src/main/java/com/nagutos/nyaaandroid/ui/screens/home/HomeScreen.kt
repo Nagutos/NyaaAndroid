@@ -141,7 +141,7 @@ fun HomeScreen(
                     }
 
                     is HomeUiState.Error -> {
-                        ErrorView(message = state.message, onRetry = { viewModel.loadTorrents() })
+                        ErrorView(message = stringResource(state.messageRes), onRetry = { viewModel.loadTorrents() })
                     }
 
                     is HomeUiState.Success -> {
