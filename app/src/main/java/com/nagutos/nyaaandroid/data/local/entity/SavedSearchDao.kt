@@ -1,5 +1,6 @@
 package com.nagutos.nyaaandroid.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Dao
@@ -17,6 +18,10 @@ data class SavedSearch(
     val category: String,   // The associated Nyaa category
     val sort: String = "id", // The sorting option
     val order: String = "desc", // The sorting order
+    // Categories mean different things on Nyaa and Sukebei: a search only shows on its own site.
+    @ColumnInfo(defaultValue = "NYAA") val site: String = "NYAA", // NyaaSite name
+    @ColumnInfo(defaultValue = "0") val filter: Int = 0, // Nyaa "f" param
+    @ColumnInfo(defaultValue = "") val user: String = "", // Uploader, empty for any
     val createdAt: Long = System.currentTimeMillis()
 )
 

@@ -100,18 +100,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         loadTorrents()
     }
 
-    fun saveCurrentSearch(
-        label: String,
-        query: String,
-        category: String,
-        sort: String,
-        order: String
-    ) {
-        viewModelScope.launch {
-            repository.insertSavedSearch(
-                SavedSearch(label = label, query = query, category = category, sort = sort, order = order)
-            )
-        }
+    fun saveSearch(search: SavedSearch) {
+        viewModelScope.launch { repository.insertSavedSearch(search) }
     }
 
     fun deleteSavedSearch(search: SavedSearch) {

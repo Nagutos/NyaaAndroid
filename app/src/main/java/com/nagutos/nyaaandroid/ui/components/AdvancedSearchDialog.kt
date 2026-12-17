@@ -128,7 +128,7 @@ fun AdvancedSearchDialog(
     savedSearches: List<SavedSearch>,
     onDismiss: () -> Unit,
     onSearch: (String, String, String, String, Int, String) -> Unit,
-    onSaveSearch: (String, String, String, String, String) -> Unit,
+    onSaveSearch: (SavedSearch) -> Unit,
     onDeleteSearch: (SavedSearch) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -315,6 +315,8 @@ fun AdvancedSearchDialog(
                                 selectedCategory = saved.category.ifBlank { "0_0" }
                                 selectedSort = saved.sort
                                 isDescending = saved.order != "asc"
+                                selectedFilter = saved.filter
+                                uploader = saved.user
                             },
                             label = { Text(saved.label) },
                             leadingIcon = {
@@ -391,8 +393,16 @@ fun AdvancedSearchDialog(
                 Button(
                     onClick = {
                         onSaveSearch(
-                            filterLabel, query, selectedCategory, selectedSort,
-                            if (isDescending) "desc" else "asc"
+                            SavedSearch(
+                                label = filterLabel,
+                                query = query,
+                                category = selectedCategory,
+                                sort = selectedSort,
+                                order = if (isDescending) "desc" else "asc",
+                                site = site.name,
+                                filter = selectedFilter,
+                                user = uploader.trim()
+                            )
                         )
                         filterLabel = ""
                         showSaveDialog = false

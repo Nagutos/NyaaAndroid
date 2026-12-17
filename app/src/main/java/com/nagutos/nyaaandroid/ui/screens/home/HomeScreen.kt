@@ -117,15 +117,13 @@ fun HomeScreen(
                         initialOrder = viewModel.searchOrder,
                         initialFilter = viewModel.searchFilter,
                         site = viewModel.site,
-                        savedSearches = savedSearches,
+                        savedSearches = savedSearches.filter { it.site == viewModel.site.name },
                         onDismiss = { showSearchDialog = false },
                         onSearch = { query, category, sort, order, filter, user ->
                             viewModel.onSearch(query, category, sort, order, filter, user)
                             showSearchDialog = false
                         },
-                        onSaveSearch = { label, query, category, sort, order ->
-                            viewModel.saveCurrentSearch(label, query, category, sort, order)
-                        },
+                        onSaveSearch = { viewModel.saveSearch(it) },
                         onDeleteSearch = { search ->
                             viewModel.deleteSavedSearch(search)
                         }

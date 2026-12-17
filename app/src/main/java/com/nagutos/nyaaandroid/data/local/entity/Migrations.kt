@@ -15,5 +15,12 @@ object Migrations {
         db.execSQL("UPDATE favorites SET id = 'sukebei-' || id WHERE detailUrl LIKE 'https://sukebei.nyaa.si/%'")
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_3_4)
+    /** Saved searches remember their site, quality filter and uploader. */
+    private val MIGRATION_4_5 = Migration(4, 5) { db ->
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `site` TEXT NOT NULL DEFAULT 'NYAA'")
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `filter` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `user` TEXT NOT NULL DEFAULT ''")
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5)
 }
