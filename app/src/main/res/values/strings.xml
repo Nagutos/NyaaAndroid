@@ -2,156 +2,156 @@
     <string name="app_name">NyaaAndroid</string>
 
     <!-- Navigation -->
-    <string name="nav_search">Recherche</string>
-    <string name="nav_favorites">Favoris</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_favorites">Favorites</string>
     <string name="nav_nyaa">Nyaa</string>
     <string name="nav_sukebei">Sukebei</string>
 
     <!-- Common actions -->
-    <string name="action_settings">Paramètres</string>
-    <string name="action_back">Retour</string>
-    <string name="action_retry">Réessayer</string>
-    <string name="action_search">Rechercher</string>
-    <string name="action_reset">Réinitialiser</string>
-    <string name="action_cancel">Annuler</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_search">Search</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
 
     <!-- Home -->
     <string name="home_title">Nyaa Torrent</string>
-    <string name="home_filter_recent">Récents</string>
-    <string name="home_filter_uploader">Uploader : %1$s</string>
+    <string name="home_filter_recent">Recent</string>
+    <string name="home_filter_uploader">Uploader: %1$s</string>
     <string name="home_subtitle_page">%1$s (Page %2$d)</string>
 
     <!-- Favorites -->
-    <string name="favorites_title">Mes Favoris</string>
-    <string name="favorites_empty">Aucun favori pour le moment.</string>
+    <string name="favorites_title">My Favorites</string>
+    <string name="favorites_empty">No favorites yet.</string>
     <plurals name="favorites_count">
-        <item quantity="one">%d torrent enregistré</item>
-        <item quantity="other">%d torrents enregistrés</item>
+        <item quantity="one">%d saved torrent</item>
+        <item quantity="other">%d saved torrents</item>
     </plurals>
 
     <!-- Settings -->
-    <string name="settings_title">Paramètres</string>
-    <string name="settings_appearance">Apparence</string>
-    <string name="theme_light">Thème Clair (Light)</string>
-    <string name="theme_dark">Thème Sombre (Gris Classique)</string>
-    <string name="theme_amoled">Thème AMOLED (Noir Pur)</string>
-    <string name="theme_system">Système (Par défaut)</string>
-    <string name="settings_language">Langue</string>
-    <string name="language_system">Système (Par défaut)</string>
-    <string name="language_french">Français</string>
-    <string name="language_english">Anglais (English)</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_light">Light theme</string>
+    <string name="theme_dark">Dark theme (Classic grey)</string>
+    <string name="theme_amoled">AMOLED theme (True black)</string>
+    <string name="theme_system">System (Default)</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System (Default)</string>
+    <string name="language_french">French (Français)</string>
+    <string name="language_english">English</string>
 
     <!-- Torrent list / pagination -->
-    <string name="cd_previous">Précédent</string>
-    <string name="cd_next">Suivant</string>
+    <string name="cd_previous">Previous</string>
+    <string name="cd_next">Next</string>
     <string name="page_label">Page %1$d</string>
 
     <!-- Empty / error states -->
-    <string name="empty_more_results">Plus de résultats à la page %1$d.</string>
-    <string name="empty_go_back">Retour à la page précédente</string>
-    <string name="empty_no_results">Aucun résultat trouvé pour cette recherche.</string>
-    <string name="error_unknown">Erreur inconnue</string>
-    <string name="error_prefix">Erreur : %1$s</string>
+    <string name="empty_more_results">No more results on page %1$d.</string>
+    <string name="empty_go_back">Back to previous page</string>
+    <string name="empty_no_results">No results found for this search.</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="error_prefix">Error: %1$s</string>
 
     <!-- Detail -->
-    <string name="detail_title">Détails du Torrent</string>
-    <string name="detail_error_title">Oups ! Erreur de chargement.</string>
-    <string name="detail_submitter_anonymous">Anonyme</string>
-    <string name="stat_size">Poids</string>
+    <string name="detail_title">Torrent Details</string>
+    <string name="detail_error_title">Oops! Failed to load.</string>
+    <string name="detail_submitter_anonymous">Anonymous</string>
+    <string name="stat_size">Size</string>
     <string name="stat_seeders">Seeders</string>
     <string name="stat_leechers">Leechers</string>
-    <string name="stat_completed">Téléchargement Fini</string>
+    <string name="stat_completed">Completed</string>
     <string name="detail_hash">Hash: %1$s</string>
-    <string name="action_open_magnet">Ouvrir le Magnet</string>
-    <string name="magnet_no_app">Aucune application torrent installée.</string>
-    <string name="cd_favorite">Favori</string>
-    <string name="cd_share">Partager</string>
+    <string name="action_open_magnet">Open Magnet</string>
+    <string name="magnet_no_app">No torrent app installed.</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_share">Share</string>
     <string name="detail_description">Description</string>
-    <string name="detail_files">Fichiers</string>
-    <string name="detail_comments_header">Commentaires (%1$d)</string>
-    <string name="detail_comments_empty">Aucun commentaire pour le moment.</string>
-    <string name="detail_share_message">Regarde ce torrent : %1$s\n\nLien : %2$s</string>
+    <string name="detail_files">Files</string>
+    <string name="detail_comments_header">Comments (%1$d)</string>
+    <string name="detail_comments_empty">No comments yet.</string>
+    <string name="detail_share_message">Check out this torrent: %1$s\n\nLink: %2$s</string>
 
     <!-- Image viewer -->
-    <string name="cd_zoom">Agrandissement</string>
-    <string name="action_close">Fermer</string>
+    <string name="cd_zoom">Zoom</string>
+    <string name="action_close">Close</string>
 
     <!-- Comments -->
-    <string name="cd_avatar">Avatar de %1$s</string>
+    <string name="cd_avatar">%1$s\'s avatar</string>
 
     <!-- Advanced search dialog -->
-    <string name="search_dialog_title">Recherche Avancée</string>
-    <string name="search_keywords">Mots-clés</string>
+    <string name="search_dialog_title">Advanced Search</string>
+    <string name="search_keywords">Keywords</string>
     <string name="search_uploader">Uploader</string>
-    <string name="search_category">Catégorie</string>
-    <string name="search_sort_by">Trier par</string>
-    <string name="search_quick_filters">Mes filtres rapides</string>
-    <string name="cd_delete">Supprimer</string>
-    <string name="search_save_filters">Enregistrer ces filtres</string>
-    <string name="search_name_filter">Nommer ce filtre</string>
-    <string name="search_filter_name_hint">Nom (ex: Anime VOSTFR)</string>
+    <string name="search_category">Category</string>
+    <string name="search_sort_by">Sort by</string>
+    <string name="search_quick_filters">My quick filters</string>
+    <string name="cd_delete">Delete</string>
+    <string name="search_save_filters">Save these filters</string>
+    <string name="search_name_filter">Name this filter</string>
+    <string name="search_filter_name_hint">Name (e.g. Anime English)</string>
 
     <!-- Search: categories -->
-    <string name="category_all">Toutes</string>
+    <string name="category_all">All</string>
     <string name="category_anime">Anime</string>
     <string name="category_audio">Audio</string>
-    <string name="category_literature">Littérature</string>
+    <string name="category_literature">Literature</string>
     <string name="category_live_action">Live Action</string>
-    <string name="category_pictures">Images</string>
+    <string name="category_pictures">Pictures</string>
     <string name="category_software">Software</string>
 
     <!-- Search: sub-categories -->
-    <string name="subcategory_all">Tous</string>
+    <string name="subcategory_all">All</string>
     <string name="subcategory_amv">AMV</string>
-    <string name="subcategory_english">Anglais</string>
-    <string name="subcategory_non_english">Non-anglais</string>
+    <string name="subcategory_english">English</string>
+    <string name="subcategory_non_english">Non-English</string>
     <string name="subcategory_raw">Raw</string>
     <string name="subcategory_lossless">Lossless</string>
     <string name="subcategory_lossy">Lossy</string>
     <string name="subcategory_idol_pv">Idol/PV</string>
-    <string name="subcategory_graphics">Graphismes</string>
+    <string name="subcategory_graphics">Graphics</string>
     <string name="subcategory_photos">Photos</string>
-    <string name="subcategory_apps">Applis</string>
-    <string name="subcategory_games">Jeux</string>
+    <string name="subcategory_apps">Apps</string>
+    <string name="subcategory_games">Games</string>
 
     <!-- Search: sort options -->
     <string name="sort_date">Date</string>
-    <string name="sort_size">Taille</string>
+    <string name="sort_size">Size</string>
     <string name="sort_seeders">Seeders</string>
     <string name="sort_leechers">Leechers</string>
-    <string name="sort_completed">Complétés</string>
+    <string name="sort_completed">Completed</string>
 
     <!-- Search: order -->
-    <string name="order_descending">Décroissant</string>
-    <string name="order_ascending">Croissant</string>
+    <string name="order_descending">Descending</string>
+    <string name="order_ascending">Ascending</string>
 
     <!-- Nyaa quality filter (f= param) -->
-    <string name="search_filter_label">Filtre</string>
-    <string name="search_filter_none">Aucun</string>
-    <string name="search_filter_no_remakes">Sans remakes</string>
-    <string name="search_filter_trusted">Trusted uniquement</string>
+    <string name="search_filter_label">Filter</string>
+    <string name="search_filter_none">None</string>
+    <string name="search_filter_no_remakes">No remakes</string>
+    <string name="search_filter_trusted">Trusted only</string>
 
     <!-- Trusted / remake badges on list rows -->
     <string name="badge_trusted">Trusted</string>
     <string name="badge_remake">Remake</string>
 
     <!-- .torrent file download -->
-    <string name="action_download_torrent">Télécharger le .torrent</string>
-    <string name="download_torrent_saved">Fichier .torrent enregistré.</string>
-    <string name="download_torrent_error">Échec de l\'enregistrement du fichier .torrent.</string>
+    <string name="action_download_torrent">Download .torrent</string>
+    <string name="download_torrent_saved">Torrent file saved.</string>
+    <string name="download_torrent_error">Failed to save the .torrent file.</string>
 
     <!-- Content (Sukebei toggle) -->
-    <string name="settings_content">Contenu</string>
-    <string name="enable_sukebei">Activer Sukebei (18+)</string>
-    <string name="enable_sukebei_hint">Affiche l\'index Sukebei (contenu adulte) dans la barre de navigation.</string>
+    <string name="settings_content">Content</string>
+    <string name="enable_sukebei">Enable Sukebei (18+)</string>
+    <string name="enable_sukebei_hint">Show the Sukebei (adult) index in the navigation bar.</string>
 
     <!-- Sukebei categories -->
     <string name="category_art">Art</string>
-    <string name="category_real_life">Vie réelle</string>
+    <string name="category_real_life">Real Life</string>
     <string name="subcategory_anime">Anime</string>
     <string name="subcategory_doujinshi">Doujinshi</string>
     <string name="subcategory_manga">Manga</string>
-    <string name="subcategory_pictures">Images</string>
+    <string name="subcategory_pictures">Pictures</string>
     <string name="subcategory_photobooks">Photobooks</string>
-    <string name="subcategory_videos">Vidéos</string>
+    <string name="subcategory_videos">Videos</string>
 </resources>
