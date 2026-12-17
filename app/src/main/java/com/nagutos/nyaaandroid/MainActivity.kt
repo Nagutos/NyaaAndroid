@@ -1,6 +1,8 @@
 package com.nagutos.nyaaandroid
 
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,6 +37,7 @@ import com.nagutos.nyaaandroid.ui.theme.NyaaAndroidTheme
 import com.nagutos.nyaaandroid.utils.AppTheme
 import com.nagutos.nyaaandroid.utils.LocaleManager
 import com.nagutos.nyaaandroid.utils.ThemePreferences
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.data.local.entity.FavoriteTorrent
 import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesViewModel
@@ -52,6 +55,24 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val themePreferences = ThemePreferences(applicationContext)
+
+        // The launch window and the system bars follow the night mode, not our Compose theme:
+        // tell the system the app's own choice so a dark app does not flash white at launch.
+        // shortcut: needs Android 12+, older devices keep the system's mode for the launch window.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val uiModeManager = getSystemService(UiModeManager::class.java)
+            lifecycleScope.launch {
+                themePreferences.themeFlow.collect { theme ->
+                    uiModeManager.setApplicationNightMode(
+                        when (theme) {
+                            AppTheme.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                            AppTheme.DARK, AppTheme.AMOLED -> UiModeManager.MODE_NIGHT_YES
+                            AppTheme.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                        }
+                    )
+                }
+            }
+        }
 
         setContent {
             val currentTheme by themePreferences.themeFlow.collectAsState(initial = AppTheme.SYSTEM)
