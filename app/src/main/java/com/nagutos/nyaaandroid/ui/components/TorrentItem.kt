@@ -48,7 +48,8 @@ fun TorrentItem(
     torrent: TorrentUI,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     // Nyaa marks trusted rows green and remake rows red; mirror that with a card border.
     val accentBorder = when {
@@ -62,7 +63,7 @@ fun TorrentItem(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = accentBorder,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
     ) {

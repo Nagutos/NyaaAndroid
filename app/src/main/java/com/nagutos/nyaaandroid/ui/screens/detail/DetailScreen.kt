@@ -166,144 +166,128 @@ fun TorrentDetailView(
     val fileRows = remember(detail.fileTree, openFolders) { visibleFileRows(detail.fileTree, openFolders) }
 
     // No spacedBy: file rows are items too and must stay tight, so sections add their own gap.
-    LazyColumn(contentPadding = PaddingValues(16.dp)) {
-        // --- HERO CARD: title, submitter, stats, hash ---
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
+    // On wide screens, long lines are hard to read: keep the text column at most 840dp wide,
+    // padding the sides so the whole screen still scrolls.
+    BoxWithConstraints {
+        val side = (maxWidth - MAX_CONTENT_WIDTH).coerceAtLeast(0.dp) / 2 + 16.dp
+        LazyColumn(contentPadding = PaddingValues(horizontal = side, vertical = 16.dp)) {
+            // --- HERO CARD: title, submitter, stats, hash ---
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    SelectionContainer {
-                        Text(
-                            text = detail.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Submitter and date
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Person,
-                            null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        val isAnonymous = detail.submitter.isBlank()
-                        Text(
-                            text = if (isAnonymous) stringResource(R.string.detail_submitter_anonymous) else detail.submitter,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isAnonymous) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable(enabled = !isAnonymous) {
-                                onUploaderClick(detail.submitter, site)
-                            }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    // Stats (Size, Seed, Leech, Completed)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
                     ) {
-                        StatBox(
-                            label = stringResource(R.string.stat_size),
-                            value = detail.totalSize,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        StatBox(
-                            label = stringResource(R.string.stat_seeders),
-                            value = detail.seeders,
-                            color = NyaaTheme.colors.seeder
-                        )
-                        StatBox(
-                            label = stringResource(R.string.stat_leechers),
-                            value = detail.leechers,
-                            color = NyaaTheme.colors.leecher
-                        )
-                        StatBox(
-                            label = stringResource(R.string.stat_completed),
-                            value = detail.completed,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                        SelectionContainer {
+                            Text(
+                                text = detail.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                    // Info hash
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = stringResource(R.string.detail_hash, detail.infoHash),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(10.dp),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        // Submitter and date
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Person,
+                                null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+
+                            val isAnonymous = detail.submitter.isBlank()
+                            Text(
+                                text = if (isAnonymous) stringResource(R.string.detail_submitter_anonymous) else detail.submitter,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isAnonymous) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable(enabled = !isAnonymous) {
+                                    onUploaderClick(detail.submitter, site)
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Stats (Size, Seed, Leech, Completed)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            StatBox(
+                                label = stringResource(R.string.stat_size),
+                                value = detail.totalSize,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            StatBox(
+                                label = stringResource(R.string.stat_seeders),
+                                value = detail.seeders,
+                                color = NyaaTheme.colors.seeder
+                            )
+                            StatBox(
+                                label = stringResource(R.string.stat_leechers),
+                                value = detail.leechers,
+                                color = NyaaTheme.colors.leecher
+                            )
+                            StatBox(
+                                label = stringResource(R.string.stat_completed),
+                                value = detail.completed,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Info hash
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.detail_hash, detail.infoHash),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(10.dp),
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // --- ACTIONS: magnet + .torrent stacked on the left, favorite + share stacked on the right ---
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Primary download actions, sharing the same filled style.
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            // --- ACTIONS: magnet + .torrent stacked on the left, favorite + share stacked on the right ---
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink))
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(vertical = 12.dp)
+                    // Primary download actions, sharing the same filled style.
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(stringResource(R.string.action_open_magnet))
-                    }
-                    if (detail.torrentFile.isNotBlank()) {
                         Button(
                             onClick = {
-                                val fileUrl = normalizeTorrentUrl(detail.torrentFile, site.baseUrl)
-                                pendingTorrentUrl = fileUrl
-                                // Opens the system "create document" picker (local + remote providers).
-                                saveTorrentLauncher.launch(torrentFileName(fileUrl, detail.title))
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink))
+                                    context.startActivity(intent)
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
@@ -313,115 +297,136 @@ fun TorrentDetailView(
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(vertical = 12.dp)
                         ) {
-                            Icon(Icons.Default.SaveAlt, contentDescription = null)
+                            Icon(Icons.Default.Download, contentDescription = null)
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(stringResource(R.string.action_download_torrent))
+                            Text(stringResource(R.string.action_open_magnet))
+                        }
+                        if (detail.torrentFile.isNotBlank()) {
+                            Button(
+                                onClick = {
+                                    val fileUrl = normalizeTorrentUrl(detail.torrentFile, site.baseUrl)
+                                    pendingTorrentUrl = fileUrl
+                                    // Opens the system "create document" picker (local + remote providers).
+                                    saveTorrentLauncher.launch(torrentFileName(fileUrl, detail.title))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(vertical = 12.dp)
+                            ) {
+                                Icon(Icons.Default.SaveAlt, contentDescription = null)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(stringResource(R.string.action_download_torrent))
+                            }
+                        }
+                    }
+
+                    // Secondary actions, stacked to mirror the two primary buttons.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalIconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.size(52.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = stringResource(R.string.cd_favorite),
+                                tint = if (isFavorite) NyaaTheme.colors.favorite else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalIconButton(
+                            onClick = {
+                                val sendIntent = Intent().apply {
+                                    action = Intent.ACTION_SEND
+                                    putExtra(Intent.EXTRA_TEXT, shareMessage)
+                                    type = "text/plain"
+                                }
+                                val shareIntent = Intent.createChooser(sendIntent, null)
+                                context.startActivity(shareIntent)
+                            },
+                            modifier = Modifier.size(52.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Share,
+                                contentDescription = stringResource(R.string.cd_share),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
-
-                // Secondary actions, stacked to mirror the two primary buttons.
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalIconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = stringResource(R.string.cd_favorite),
-                            tint = if (isFavorite) NyaaTheme.colors.favorite else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    FilledTonalIconButton(
-                        onClick = {
-                            val sendIntent = Intent().apply {
-                                action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, shareMessage)
-                                type = "text/plain"
-                            }
-                            val shareIntent = Intent.createChooser(sendIntent, null)
-                            context.startActivity(shareIntent)
-                        },
-                        modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Share,
-                            contentDescription = stringResource(R.string.cd_share),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
-        }
 
-        // --- DESCRIPTION ---
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.detail_description),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            MarkdownText(
-                markdown = detail.descriptionHtml,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-
-        // --- File List ---
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.detail_files),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
-            )
-        }
-
-        items(fileRows, key = { it.path }) { row ->
-            FileRowItem(
-                row = row,
-                isOpen = row.path in openFolders,
-                onToggle = {
-                    openFolders = if (row.path in openFolders) openFolders - row.path else openFolders + row.path
-                }
-            )
-        }
-
-        // --- COMMENTS ---
-        item {
-            HorizontalDivider(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp))
-            Text(
-                stringResource(R.string.detail_comments_header, detail.comments.size),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        if (detail.comments.isEmpty()) {
+            // --- DESCRIPTION ---
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    stringResource(R.string.detail_comments_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    stringResource(R.string.detail_description),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                MarkdownText(
+                    markdown = detail.descriptionHtml,
+                    modifier = Modifier.padding(16.dp)
                 )
             }
-        } else {
-            items(detail.comments) { comment ->
+
+            // --- File List ---
+            item {
                 Spacer(modifier = Modifier.height(16.dp))
-                CommentItem(comment)
+                Text(
+                    text = stringResource(R.string.detail_files),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
+                )
+            }
+
+            items(fileRows, key = { it.path }) { row ->
+                FileRowItem(
+                    row = row,
+                    isOpen = row.path in openFolders,
+                    onToggle = {
+                        openFolders = if (row.path in openFolders) openFolders - row.path else openFolders + row.path
+                    }
+                )
+            }
+
+            // --- COMMENTS ---
+            item {
+                HorizontalDivider(modifier = Modifier.padding(top = 32.dp, bottom = 16.dp))
+                Text(
+                    stringResource(R.string.detail_comments_header, detail.comments.size),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (detail.comments.isEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        stringResource(R.string.detail_comments_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                items(detail.comments) { comment ->
+                    Spacer(modifier = Modifier.height(16.dp))
+                    CommentItem(comment)
+                }
             }
         }
     }
@@ -432,6 +437,8 @@ fun TorrentDetailView(
  * "//nyaa.si/download/..."). Resolve them to an absolute https URL the browser /
  * download manager can open.
  */
+private val MAX_CONTENT_WIDTH = 840.dp
+
 private fun normalizeTorrentUrl(raw: String, baseUrl: String): String = when {
     raw.startsWith("http") -> raw
     raw.startsWith("//") -> "https:$raw"

@@ -10,18 +10,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -121,34 +124,67 @@ class MainActivity : ComponentActivity() {
                 appTheme = currentTheme,
                 darkThemeSystem = systemInDark
             ) {
+                val currentRoute = currentDestination?.route
+                val isMainScreen = mainScreens.any { it.route == currentRoute }
+
+                val onHome = currentRoute == Screen.Search.route
+                val onFavorites = currentRoute == Screen.Favorites.route
+
+                // Tapping a site tab persists the choice and shows its home list;
+                // tapping the site you're already on resets it to the recent index.
+                val selectSite: (NyaaSite) -> Unit = { targetSite ->
+                    val alreadyHere = onHome && homeViewModel.site == targetSite
+                    scope.launch { themePreferences.setSite(targetSite) }
+                    if (alreadyHere) {
+                        homeViewModel.resetToIndex()
+                    } else {
+                        // Saved site already right but another one is on screen (an
+                        // uploader opened from a favorite): no change will be emitted.
+                        if (currentSite == targetSite) homeViewModel.onSiteChanged(targetSite)
+                        navController.navigate(Screen.Search.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+
+                // Bottom bar on phones in portrait; a side rail when the window is wide (landscape,
+                // tablets), where a bottom bar would eat a quarter of the height.
+                val wide = LocalConfiguration.current.screenWidthDp >= 600
+
+                class NavEntry(val label: String, val selected: Boolean, val onClick: () -> Unit, val icon: @Composable () -> Unit)
+                val navEntries = buildList {
+                    // Sukebei first — only when opted in via Settings.
+                    if (sukebeiEnabled == true) add(NavEntry(
+                        stringResource(R.string.nav_sukebei), onHome && homeViewModel.site == NyaaSite.SUKEBEI,
+                        { selectSite(NyaaSite.SUKEBEI) }
+                    ) { Icon(Icons.Filled.Whatshot, contentDescription = stringResource(R.string.nav_sukebei)) })
+                    add(NavEntry(
+                        stringResource(R.string.nav_nyaa), onHome && homeViewModel.site == NyaaSite.NYAA,
+                        { selectSite(NyaaSite.NYAA) }
+                    ) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_nyaa)) })
+                    add(NavEntry(
+                        stringResource(Screen.Favorites.labelRes), onFavorites,
+                        {
+                            navController.navigate(Screen.Favorites.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    ) {
+                        BadgedBox(badge = {
+                            if (favoritesCount > 0) Badge { Text(favoritesCount.toString()) }
+                        }) {
+                            Icon(Screen.Favorites.icon, contentDescription = stringResource(Screen.Favorites.labelRes))
+                        }
+                    })
+                }
+
                 Scaffold(
                     bottomBar = {
-                        val currentRoute = currentDestination?.route
-                        val isMainScreen = mainScreens.any { it.route == currentRoute }
-
-                        if (isMainScreen) {
-                            val onHome = currentRoute == Screen.Search.route
-                            val onFavorites = currentRoute == Screen.Favorites.route
-
-                            // Tapping a site tab persists the choice and shows its home list;
-                            // tapping the site you're already on resets it to the recent index.
-                            val selectSite: (NyaaSite) -> Unit = { targetSite ->
-                                val alreadyHere = onHome && homeViewModel.site == targetSite
-                                scope.launch { themePreferences.setSite(targetSite) }
-                                if (alreadyHere) {
-                                    homeViewModel.resetToIndex()
-                                } else {
-                                    // Saved site already right but another one is on screen (an
-                                    // uploader opened from a favorite): no change will be emitted.
-                                    if (currentSite == targetSite) homeViewModel.onSiteChanged(targetSite)
-                                    navController.navigate(Screen.Search.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            }
-
+                        if (isMainScreen && !wide) {
                             val navColors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -156,127 +192,120 @@ class MainActivity : ComponentActivity() {
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-
                             NavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 tonalElevation = 8.dp
                             ) {
-                                // Sukebei (left) — only when opted in via Settings.
-                                if (sukebeiEnabled == true) {
+                                navEntries.forEach { entry ->
                                     NavigationBarItem(
-                                        icon = { Icon(Icons.Filled.Whatshot, contentDescription = stringResource(R.string.nav_sukebei)) },
-                                        label = { Text(stringResource(R.string.nav_sukebei)) },
-                                        selected = onHome && homeViewModel.site == NyaaSite.SUKEBEI,
-                                        colors = navColors,
-                                        onClick = { selectSite(NyaaSite.SUKEBEI) }
+                                        selected = entry.selected,
+                                        onClick = entry.onClick,
+                                        icon = entry.icon,
+                                        label = { Text(entry.label) },
+                                        colors = navColors
                                     )
                                 }
-                                // Nyaa (center)
-                                NavigationBarItem(
-                                    icon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_nyaa)) },
-                                    label = { Text(stringResource(R.string.nav_nyaa)) },
-                                    selected = onHome && homeViewModel.site == NyaaSite.NYAA,
-                                    colors = navColors,
-                                    onClick = { selectSite(NyaaSite.NYAA) }
-                                )
-                                // Favorites (right)
-                                NavigationBarItem(
-                                    icon = {
-                                        BadgedBox(badge = {
-                                            if (favoritesCount > 0) Badge { Text(favoritesCount.toString()) }
-                                        }) {
-                                            Icon(Screen.Favorites.icon, contentDescription = stringResource(Screen.Favorites.labelRes))
-                                        }
-                                    },
-                                    label = { Text(stringResource(Screen.Favorites.labelRes)) },
-                                    selected = onFavorites,
-                                    colors = navColors,
-                                    onClick = {
-                                        navController.navigate(Screen.Favorites.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                )
                             }
                         }
                     }
                 ) { innerPadding ->
-                    Surface(
-                        modifier = Modifier
+                    Row {
+                        if (isMainScreen && wide) {
+                            val railColors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                                navEntries.forEach { entry ->
+                                    NavigationRailItem(
+                                        selected = entry.selected,
+                                        onClick = entry.onClick,
+                                        icon = entry.icon,
+                                        label = { Text(entry.label) },
+                                        colors = railColors
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
                             .fillMaxSize()
-                            .padding(bottom = innerPadding.calculateBottomPadding()),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = Screen.Search.route,
-                            // Instant navigation: the default 700ms crossfade blocked input
-                            // during the transition; None keeps the app responsive at all times.
-                            enterTransition = { EnterTransition.None },
-                            exitTransition = { ExitTransition.None },
-                            popEnterTransition = { EnterTransition.None },
-                            popExitTransition = { ExitTransition.None },
-                            modifier = Modifier.fillMaxSize()
+                                .padding(bottom = innerPadding.calculateBottomPadding()),
+                            color = MaterialTheme.colorScheme.background
                         ) {
-                            // --- Home ---
-                            composable(
-                                route = Screen.Search.route
+                            NavHost(
+                                navController = navController,
+                                startDestination = Screen.Search.route,
+                                // Instant navigation: the default 700ms crossfade blocked input
+                                // during the transition; None keeps the app responsive at all times.
+                                enterTransition = { EnterTransition.None },
+                                exitTransition = { ExitTransition.None },
+                                popEnterTransition = { EnterTransition.None },
+                                popExitTransition = { ExitTransition.None },
+                                modifier = Modifier.fillMaxSize()
                             ) {
-                                HomeScreen(
-                                    viewModel = homeViewModel,
-                                    onTorrentClick = { url ->
-                                        val encodedUrl = URLEncoder.encode(url, "UTF-8")
-                                        navController.navigate("detail/$encodedUrl")
-                                    },
-                                    onSettingsClick = {
-                                        navController.navigate("settings")
-                                    }
-                                )
-                            }
-
-                            // --- Favorite Screen ---
-                            composable(Screen.Favorites.route) {
-                                FavoritesScreen(
-                                    onTorrentClick = { url ->
-                                        val encodedUrl = URLEncoder.encode(url, "UTF-8")
-                                        navController.navigate("detail/$encodedUrl")
-                                    },
-                                    onSettingsClick = {
-                                        navController.navigate("settings")
-                                    }
-                                )
-                            }
-
-                            // --- Details Screen ---
-                            composable("detail/{url}") { backStackEntry ->
-                                val url = backStackEntry.arguments?.getString("url") ?: ""
-                                DetailScreen(
-                                    url = url,
-                                    onBack = { navController.popBackStack() },
-                                    onUploaderClick = { username, site ->
-                                        homeViewModel.onUserSearch(username, site)
-                                        // Persisted so the site tab matches, unless Sukebei is
-                                        // turned off: the fallback above would undo the search.
-                                        if (site == NyaaSite.NYAA || sukebeiEnabled == true) {
-                                            scope.launch { themePreferences.setSite(site) }
+                                // --- Home ---
+                                composable(
+                                    route = Screen.Search.route
+                                ) {
+                                    HomeScreen(
+                                        viewModel = homeViewModel,
+                                        onTorrentClick = { url ->
+                                            val encodedUrl = URLEncoder.encode(url, "UTF-8")
+                                            navController.navigate("detail/$encodedUrl")
+                                        },
+                                        onSettingsClick = {
+                                            navController.navigate("settings")
                                         }
-                                        navController.navigate(Screen.Search.route) {
-                                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
-                                            launchSingleTop = true
-                                        }
-                                    }
-                                )
-                            }
+                                    )
+                                }
 
-                            // --- ÉCRAN PARAMÈTRES ---
-                            composable("settings") {
-                                SettingsScreen(
-                                    currentTheme = currentTheme,
-                                    themePreferences = themePreferences,
-                                    onBack = { navController.popBackStack() }
-                                )
+                                // --- Favorite Screen ---
+                                composable(Screen.Favorites.route) {
+                                    FavoritesScreen(
+                                        onTorrentClick = { url ->
+                                            val encodedUrl = URLEncoder.encode(url, "UTF-8")
+                                            navController.navigate("detail/$encodedUrl")
+                                        },
+                                        onSettingsClick = {
+                                            navController.navigate("settings")
+                                        }
+                                    )
+                                }
+
+                                // --- Details Screen ---
+                                composable("detail/{url}") { backStackEntry ->
+                                    val url = backStackEntry.arguments?.getString("url") ?: ""
+                                    DetailScreen(
+                                        url = url,
+                                        onBack = { navController.popBackStack() },
+                                        onUploaderClick = { username, site ->
+                                            homeViewModel.onUserSearch(username, site)
+                                            // Persisted so the site tab matches, unless Sukebei is
+                                            // turned off: the fallback above would undo the search.
+                                            if (site == NyaaSite.NYAA || sukebeiEnabled == true) {
+                                                scope.launch { themePreferences.setSite(site) }
+                                            }
+                                            navController.navigate(Screen.Search.route) {
+                                                popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                                                launchSingleTop = true
+                                            }
+                                        }
+                                    )
+                                }
+
+                                // --- ÉCRAN PARAMÈTRES ---
+                                composable("settings") {
+                                    SettingsScreen(
+                                        currentTheme = currentTheme,
+                                        themePreferences = themePreferences,
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
                             }
                         }
                     }
