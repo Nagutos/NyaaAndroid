@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -136,14 +137,14 @@ fun AdvancedSearchDialog(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var query by remember { mutableStateOf(initialQuery) }
-    var uploader by remember { mutableStateOf(initialUser) }
-    var selectedCategory by remember { mutableStateOf(initialCategory.ifBlank { "0_0" }) }
-    var selectedSort by remember { mutableStateOf(SORT_OPTIONS.firstOrNull { it.second == initialSort }?.second ?: "id") }
-    var isDescending by remember { mutableStateOf(initialOrder != "asc") }
-    var selectedFilter by remember { mutableStateOf(initialFilter) }
-    var showSaveDialog by remember { mutableStateOf(false) }
-    var filterLabel by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+    var uploader by rememberSaveable { mutableStateOf(initialUser) }
+    var selectedCategory by rememberSaveable { mutableStateOf(initialCategory.ifBlank { "0_0" }) }
+    var selectedSort by rememberSaveable { mutableStateOf(SORT_OPTIONS.firstOrNull { it.second == initialSort }?.second ?: "id") }
+    var isDescending by rememberSaveable { mutableStateOf(initialOrder != "asc") }
+    var selectedFilter by rememberSaveable { mutableStateOf(initialFilter) }
+    var showSaveDialog by rememberSaveable { mutableStateOf(false) }
+    var filterLabel by rememberSaveable { mutableStateOf("") }
 
     val submit = {
         onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)

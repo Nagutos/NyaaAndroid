@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -31,7 +32,7 @@ fun HomeScreen(
 ) {
     val favorites by viewModel.favoriteTorrents.collectAsState()
     val favoriteIds = remember(favorites) { favorites.map { it.id }.toSet() }
-    var showSearchDialog by remember { mutableStateOf(false) }
+    var showSearchDialog by rememberSaveable { mutableStateOf(false) }
     val savedSearches by viewModel.savedSearches.collectAsState()
     val isFilterActive = !viewModel.isOnIndex
 
