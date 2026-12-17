@@ -70,8 +70,8 @@ fun FavoritesScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(favorites) { favorite ->
-                    val torrentUI = favorite.toTorrentUI()
+                items(favorites, key = { it.id }) { favorite ->
+                    val torrentUI = remember(favorite) { favorite.toTorrentUI() }
 
                     TorrentItem(
                         torrent = torrentUI,
