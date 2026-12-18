@@ -2,24 +2,26 @@ package com.nagutos.nyaaandroid
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import com.nagutos.nyaaandroid.data.local.entity.Migrations
 import com.nagutos.nyaaandroid.data.local.entity.NyaaDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Upgrades a real version 3 database (tables as in app/schemas/.../3.json) to the current version.
  * Room runs every migration, then checks the tables match the current entities, or throws.
+ * Runs on Robolectric's real SQLite, so CI catches a wrong migration before a release does.
  */
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
 class MigrationTest {
 
     @Test
     fun upgradeKeepsFavoritesAndSavedSearches() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = ApplicationProvider.getApplicationContext<Application>()
         context.deleteDatabase(DB)
 
         SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(DB), null).use { db ->
