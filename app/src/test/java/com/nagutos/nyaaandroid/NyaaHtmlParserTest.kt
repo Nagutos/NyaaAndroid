@@ -3,9 +3,11 @@ package com.nagutos.nyaaandroid
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import com.nagutos.nyaaandroid.network.NyaaHtmlParser
+import com.nagutos.nyaaandroid.network.UnreadablePageException
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -103,5 +105,12 @@ class NyaaHtmlParserTest {
         assertEquals(">quote\n\nreply", detail.comments[0].content)
         // Post date for both, not the edit date and never blank.
         assertEquals(listOf("2020-08-20 12:43", "2020-08-20 12:43"), detail.comments.map { it.date })
+    }
+
+    @Test
+    fun `no results is an empty list, an unknown page is an error`() {
+        assertEquals(emptyList<Any>(), NyaaHtmlParser.parseTorrents("<h3>No results found</h3>"))
+        assertThrows(UnreadablePageException::class.java) { NyaaHtmlParser.parseTorrents("<h1>Just a moment...</h1>") }
+        assertThrows(UnreadablePageException::class.java) { NyaaHtmlParser.parseDetail("<h1>Just a moment...</h1>") }
     }
 }

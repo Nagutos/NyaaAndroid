@@ -12,6 +12,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Neither a result list nor "No results found": Nyaa changed its layout, or sent another page. */
+class UnreadablePageException : Exception("Nyaa page could not be read")
+
 object NyaaHtmlParser {
 
     /**
@@ -25,6 +28,11 @@ object NyaaHtmlParser {
 
     fun parseTorrents(html: String, site: NyaaSite = NyaaSite.NYAA): List<TorrentUI> {
         val doc = Jsoup.parse(html)
+        // Without this check a page the app cannot read would show as a search without results.
+        if (doc.selectFirst("table.torrent-list") == null) {
+            if (doc.select("h3").any { it.text() == "No results found" }) return emptyList()
+            throw UnreadablePageException()
+        }
         val rows = doc.select("table.torrent-list tbody tr")
 
         return rows.mapNotNull { row ->
@@ -87,6 +95,7 @@ object NyaaHtmlParser {
     // --- PARSING DETAIL ---
     fun parseDetail(html: String): TorrentDetail {
         val doc = Jsoup.parse(html)
+        if (doc.selectFirst("h3.panel-title") == null) throw UnreadablePageException()
 
         fun getRowData(label: String): String {
             return doc.select("div:containsOwn($label) + div").first()?.text()?.trim() ?: ""

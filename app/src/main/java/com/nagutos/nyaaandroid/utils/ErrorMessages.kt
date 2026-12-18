@@ -2,6 +2,7 @@ package com.nagutos.nyaaandroid.utils
 
 import androidx.annotation.StringRes
 import com.nagutos.nyaaandroid.R
+import com.nagutos.nyaaandroid.network.UnreadablePageException
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -13,6 +14,7 @@ fun Throwable.isNotFound(): Boolean = this is HttpException && code() == 404
 fun Throwable.errorMessageRes(): Int = when {
     isNotFound() -> R.string.error_not_found
     this is HttpException -> R.string.error_server
+    this is UnreadablePageException -> R.string.error_unreadable
     this is IOException -> R.string.error_network
     else -> R.string.error_unknown
 }

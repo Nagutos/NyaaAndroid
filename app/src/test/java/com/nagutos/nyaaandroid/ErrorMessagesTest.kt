@@ -1,5 +1,6 @@
 package com.nagutos.nyaaandroid
 
+import com.nagutos.nyaaandroid.network.UnreadablePageException
 import com.nagutos.nyaaandroid.utils.errorMessageRes
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -16,6 +17,7 @@ class ErrorMessagesTest {
         assertEquals(R.string.error_not_found, http(404).errorMessageRes())
         assertEquals(R.string.error_server, http(503).errorMessageRes())
         assertEquals(R.string.error_network, UnknownHostException("nyaa.si").errorMessageRes())
+        assertEquals(R.string.error_unreadable, UnreadablePageException().errorMessageRes())
         assertEquals(R.string.error_unknown, IllegalStateException().errorMessageRes())
     }
 }
