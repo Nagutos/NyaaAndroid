@@ -19,6 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -181,8 +183,13 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(8.dp))
+            // The whole row toggles, not only the switch.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = sukebeiEnabled, role = Role.Switch) { enabled ->
+                        scope.launch { themePreferences.setSukebeiEnabled(enabled) }
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -197,12 +204,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = sukebeiEnabled,
-                    onCheckedChange = { enabled ->
-                        scope.launch { themePreferences.setSukebeiEnabled(enabled) }
-                    }
-                )
+                Switch(checked = sukebeiEnabled, onCheckedChange = null)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -215,7 +217,16 @@ fun SettingsScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = releaseAlerts, role = Role.Switch) { enabled ->
+                        // Android 13+ asks the user before an app may post notifications.
+                        if (enabled && Build.VERSION.SDK_INT >= 33) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            setReleaseAlerts(enabled)
+                        }
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -230,17 +241,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = releaseAlerts,
-                    onCheckedChange = { enabled ->
-                        // Android 13+ asks the user before an app may post notifications.
-                        if (enabled && Build.VERSION.SDK_INT >= 33) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            setReleaseAlerts(enabled)
-                        }
-                    }
-                )
+                Switch(checked = releaseAlerts, onCheckedChange = null)
             }
             Spacer(modifier = Modifier.height(24.dp))
 
