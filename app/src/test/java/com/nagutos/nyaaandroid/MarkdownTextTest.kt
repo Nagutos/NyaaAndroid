@@ -2,7 +2,6 @@ package com.nagutos.nyaaandroid
 
 import com.nagutos.nyaaandroid.ui.components.proxifyImageUrl
 import com.nagutos.nyaaandroid.ui.components.sanitizeNyaaMarkdown
-import com.nagutos.nyaaandroid.ui.components.unproxifyImageUrl
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,14 +13,6 @@ class MarkdownTextTest {
         assertEquals("https://i0.wp.com/h.example/a.jpg", proxifyImageUrl("http://h.example/a.jpg"))
         // Already proxied: applying it twice changes nothing.
         assertEquals("https://i0.wp.com/h.example/a.jpg?ssl=1", proxifyImageUrl("https://i0.wp.com/h.example/a.jpg?ssl=1"))
-    }
-
-    @Test
-    fun proxiedImagesGiveBackTheirOriginalUrl() {
-        for (url in listOf("https://h.example/a.jpg", "https://h.example/a.jpg?x=1", "http://h.example/a.jpg")) {
-            assertEquals(url, unproxifyImageUrl(proxifyImageUrl(url)))
-        }
-        assertEquals(null, unproxifyImageUrl("https://h.example/a.jpg"))
     }
 
     @Test

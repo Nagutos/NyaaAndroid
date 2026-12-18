@@ -246,8 +246,8 @@ fun FullScreenImageDialog(url: String, onDismiss: () -> Unit) {
 /**
  * Rewrite an image URL to go through Jetpack Photon (`i0.wp.com`), the same proxy Nyaa's web
  * UI uses. The device then connects to `wp.com` over HTTPS instead of leaking its IP to (and
- * trusting the transport of) whatever third-party host a description points at. Only when the
- * proxy refuses an image does NyaaApp's image loader fetch it from its own host.
+ * trusting the transport of) whatever third-party host a description points at. An image the
+ * proxy refuses is not shown: fetching it directly would let its host log the viewer's IP.
  *
  * Example: `https://host.example/a.jpg` -> `https://i0.wp.com/host.example/a.jpg?ssl=1`.
  * `ssl=1` tells Photon the origin is HTTPS. Already-proxied, relative and `data:` URLs, and
@@ -269,16 +269,6 @@ fun proxifyImageUrl(rawUrl: String): String {
 
     val sslSuffix = if (originIsHttps) (if (hostAndPath.contains("?")) "&ssl=1" else "?ssl=1") else ""
     return "https://i0.wp.com/$hostAndPath$sslSuffix"
-}
-
-/**
- * The original URL behind a [proxifyImageUrl] result, or null if [url] is not proxied.
- * Used to load an image from its own host when the proxy refuses it.
- */
-fun unproxifyImageUrl(url: String): String? {
-    val match = Regex("^https://i[0-3]\\.wp\\.com/(.+?)(?:([?&])ssl=1)?$").find(url) ?: return null
-    val (hostAndPath, sep) = match.destructured
-    return if (sep.isEmpty()) "http://$hostAndPath" else "https://$hostAndPath"
 }
 
 /**
