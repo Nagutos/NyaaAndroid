@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.TorrentUI
-import com.nagutos.nyaaandroid.ui.helpers.getCategoryColor
-import com.nagutos.nyaaandroid.ui.helpers.getCategoryIcon
+import com.nagutos.nyaaandroid.model.NyaaSite
+import com.nagutos.nyaaandroid.ui.helpers.UNKNOWN_CATEGORY_COLOR
+import com.nagutos.nyaaandroid.ui.helpers.UNKNOWN_CATEGORY_ICON
+import com.nagutos.nyaaandroid.ui.helpers.findCategory
 import com.nagutos.nyaaandroid.ui.theme.NyaaTheme
 
 @Composable
@@ -73,7 +77,7 @@ fun TorrentItem(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.Top
         ) {
-            CategoryAvatar(category = torrent.category)
+            CategoryAvatar(category = torrent.category, site = NyaaSite.fromUrl(torrent.detailUrl))
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -145,27 +149,27 @@ fun TorrentItem(
     }
 }
 
-/** Category logo: a colored circle showing an icon, or a short kanji/label for special cases. */
+/** Category logo: a colored circle showing an icon or a short label, named for screen readers. */
 @Composable
-private fun CategoryAvatar(category: String) {
+private fun CategoryAvatar(category: String, site: NyaaSite) {
+    val found = findCategory(category, site)
+    val sub = found?.second
+    val name = found?.let { (main, sub) -> "${stringResource(main.labelRes)} - ${stringResource(sub.labelRes)}" } ?: category
     Box(
         modifier = Modifier
             .size(52.dp)
-            .background(getCategoryColor(category), CircleShape),
+            .background(sub?.color ?: UNKNOWN_CATEGORY_COLOR, CircleShape)
+            .semantics { contentDescription = name },
         contentAlignment = Alignment.Center
     ) {
-        when {
-            category.contains("Literature - Raw", ignoreCase = true) ->
-                AvatarLabel("文学", fontSize = 18.sp)
-            category.contains("AMV", ignoreCase = true) ->
-                AvatarLabel("AMV")
-            category.contains("Idol", ignoreCase = true) ->
-                AvatarLabel("Idol")
-            category.contains("Raw", ignoreCase = true) ->
-                AvatarLabel("RAW")
-            else -> Icon(
-                imageVector = getCategoryIcon(category),
-                contentDescription = category,
+        val badge = sub?.badge
+        if (badge != null) {
+            // Two characters are the kanji badge, which reads better larger.
+            AvatarLabel(badge, fontSize = if (badge.length <= 2) 18.sp else 14.sp)
+        } else {
+            Icon(
+                imageVector = sub?.icon ?: UNKNOWN_CATEGORY_ICON,
+                contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(30.dp)
             )

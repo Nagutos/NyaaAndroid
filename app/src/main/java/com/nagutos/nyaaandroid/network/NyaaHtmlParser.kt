@@ -63,8 +63,6 @@ object NyaaHtmlParser {
         val leechers = cells[6].text().toIntOrNull() ?: 0
         val downloads = cells[7].text().toIntOrNull() ?: 0
 
-        val fullCategoryLabel = getCategoryLabel(categoryId, site)
-
         // Nyaa flags each row with a Bootstrap contextual class:
         // "success" = trusted uploader (green), "danger" = remake (red).
         val isTrusted = row.hasClass("success")
@@ -73,7 +71,8 @@ object NyaaHtmlParser {
         return TorrentUI(
             id = id,
             title = title,
-            category = fullCategoryLabel,
+            // The code ("1_2"): the app names it in the user's language.
+            category = categoryId,
             size = size,
             date = date,
             seeders = seeders,
@@ -83,60 +82,6 @@ object NyaaHtmlParser {
             isTrusted = isTrusted,
             isRemake = isRemake
         )
-    }
-
-    private fun getCategoryLabel(id: String, site: NyaaSite): String {
-        if (site == NyaaSite.SUKEBEI) return getSukebeiCategoryLabel(id)
-        return when (id) {
-            // --- 1. ANIME ---
-            "1_1" -> "Anime - AMV"
-            "1_2" -> "Anime - English"
-            "1_3" -> "Anime - Non-English"
-            "1_4" -> "Anime - Raw"
-
-            // --- 2. AUDIO ---
-            "2_1" -> "Audio - Lossless"
-            "2_2" -> "Audio - Lossy"
-
-            // --- 3. LITTÉRATURE ---
-            "3_1" -> "Literature - English"
-            "3_2" -> "Literature - Non-English"
-            "3_3" -> "Literature - Raw"
-
-            // --- 4. LIVE ACTION ---
-            "4_1" -> "Live Action - English"
-            "4_2" -> "Live Action - Idol/PV"
-            "4_3" -> "Live Action - Non-English"
-            "4_4" -> "Live Action - Raw"
-
-            // --- 5. IMAGES ---
-            "5_1" -> "Pictures - Graphics"
-            "5_2" -> "Pictures - Photos"
-
-            // --- 6. LOGICIELS ---
-            "6_1" -> "Software - Apps"
-            "6_2" -> "Software - Games"
-
-            else -> "Other"
-        }
-    }
-
-    /** Sukebei (18+) taxonomy — a different category tree from the main nyaa index. */
-    private fun getSukebeiCategoryLabel(id: String): String {
-        return when (id) {
-            // --- 1. ART ---
-            "1_1" -> "Art - Anime"
-            "1_2" -> "Art - Doujinshi"
-            "1_3" -> "Art - Games"
-            "1_4" -> "Art - Manga"
-            "1_5" -> "Art - Pictures"
-
-            // --- 2. REAL LIFE ---
-            "2_1" -> "Real Life - Photobooks"
-            "2_2" -> "Real Life - Videos"
-
-            else -> "Other"
-        }
     }
 
     // --- PARSING DETAIL ---
@@ -177,7 +122,9 @@ object NyaaHtmlParser {
 
         return TorrentDetail(
             title = doc.select("h3.panel-title").first()?.text()?.replace("File details", "")?.trim() ?: "Unknown",
-            category = getRowData("Category"),
+            // The code from the subcategory link, else the English name (older layouts, tests).
+            category = doc.select("div:containsOwn(Category:) + div a[href*='c=']").last()
+                ?.attr("href")?.substringAfter("c=") ?: getRowData("Category"),
             magnetLink = doc.select("a[href^=magnet:]").attr("href"),
             torrentFile = doc.select("a[href$=.torrent]").attr("href"),
             descriptionHtml = descriptionRaw,

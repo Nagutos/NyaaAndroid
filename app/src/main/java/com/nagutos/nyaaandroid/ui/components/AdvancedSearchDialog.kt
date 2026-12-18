@@ -57,52 +57,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.annotation.StringRes
 import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
 import com.nagutos.nyaaandroid.model.NyaaSite
-
-private data class SubCategory(@StringRes val labelRes: Int, val code: String)
-private data class MainCategory(@StringRes val labelRes: Int, val id: String, val subs: List<SubCategory>)
-
-// Nyaa taxonomy kept as domain data (drives the c=<id> query param). Labels are string
-// resources so the whole sheet follows the app language.
-private val MAIN_CATEGORIES = listOf(
-    MainCategory(R.string.category_all, "0", emptyList()),
-    MainCategory(R.string.category_anime, "1", listOf(
-        SubCategory(R.string.subcategory_amv, "1_1"), SubCategory(R.string.subcategory_english, "1_2"),
-        SubCategory(R.string.subcategory_non_english, "1_3"), SubCategory(R.string.subcategory_raw, "1_4"),
-    )),
-    MainCategory(R.string.category_audio, "2", listOf(
-        SubCategory(R.string.subcategory_lossless, "2_1"), SubCategory(R.string.subcategory_lossy, "2_2"),
-    )),
-    MainCategory(R.string.category_literature, "3", listOf(
-        SubCategory(R.string.subcategory_english, "3_1"), SubCategory(R.string.subcategory_non_english, "3_2"), SubCategory(R.string.subcategory_raw, "3_3"),
-    )),
-    MainCategory(R.string.category_live_action, "4", listOf(
-        SubCategory(R.string.subcategory_english, "4_1"), SubCategory(R.string.subcategory_idol_pv, "4_2"),
-        SubCategory(R.string.subcategory_non_english, "4_3"), SubCategory(R.string.subcategory_raw, "4_4"),
-    )),
-    MainCategory(R.string.category_pictures, "5", listOf(
-        SubCategory(R.string.subcategory_graphics, "5_1"), SubCategory(R.string.subcategory_photos, "5_2"),
-    )),
-    MainCategory(R.string.category_software, "6", listOf(
-        SubCategory(R.string.subcategory_apps, "6_1"), SubCategory(R.string.subcategory_games, "6_2"),
-    )),
-)
-
-// Sukebei (18+) taxonomy — a completely different tree from the main nyaa index.
-private val MAIN_CATEGORIES_SUKEBEI = listOf(
-    MainCategory(R.string.category_all, "0", emptyList()),
-    MainCategory(R.string.category_art, "1", listOf(
-        SubCategory(R.string.subcategory_anime, "1_1"), SubCategory(R.string.subcategory_doujinshi, "1_2"),
-        SubCategory(R.string.subcategory_games, "1_3"), SubCategory(R.string.subcategory_manga, "1_4"),
-        SubCategory(R.string.subcategory_pictures, "1_5"),
-    )),
-    MainCategory(R.string.category_real_life, "2", listOf(
-        SubCategory(R.string.subcategory_photobooks, "2_1"), SubCategory(R.string.subcategory_videos, "2_2"),
-    )),
-)
+import com.nagutos.nyaaandroid.ui.helpers.categoriesOf
 
 private val SORT_OPTIONS = listOf(
     R.string.sort_date to "id",
@@ -150,7 +108,7 @@ fun AdvancedSearchDialog(
         onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
     }
 
-    val mainCategories = if (site == NyaaSite.SUKEBEI) MAIN_CATEGORIES_SUKEBEI else MAIN_CATEGORIES
+    val mainCategories = categoriesOf(site)
     val selectedMainId = selectedCategory.substringBefore("_")
     val selectedMain = mainCategories.firstOrNull { it.id == selectedMainId } ?: mainCategories.first()
 

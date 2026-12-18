@@ -71,7 +71,7 @@ Plain immutable data classes, framework-free:
   `UiState` (`Loading` / `Success` / `Error`) via Compose `mutableStateOf` or `StateFlow`.
 * **`components/`** — reusable widgets: `AdvancedSearchDialog`, `TorrentItem`,
   `TorrentList`, `FileTreeView`, `MarkdownText`, `CommentItem`, `BadgeInfo`, etc.
-* **`helpers/`** — `CategoryHelper` (category → colour/icon) and the custom scrollbar.
+* **`helpers/`** — `CategoryHelper` (the Nyaa and Sukebei category tables: code, translated name, colour, icon) and the custom scrollbar.
 * **`theme/`** — Material 3 `Theme`, `Color`, `SemanticColors` (seeder/leecher/favorite
   accents exposed through `NyaaTheme.colors`), and `Type`.
 

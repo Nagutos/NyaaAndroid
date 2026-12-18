@@ -41,7 +41,7 @@ class NyaaHtmlParserTest {
 
         assertEquals("123", torrent.id)
         assertEquals("Show - 01", torrent.title)
-        assertEquals("Anime - English", torrent.category)
+        assertEquals("1_2", torrent.category)
         assertEquals("https://nyaa.si/view/123", torrent.detailUrl)
         assertEquals("2020-08-20 12:43", torrent.date)
         assertEquals(listOf(10, 2, 300), listOf(torrent.seeders, torrent.leechers, torrent.downloads))
@@ -63,7 +63,7 @@ class NyaaHtmlParserTest {
         val detail = NyaaHtmlParser.parseDetail(
             """
             <h3 class="panel-title">Show - 01</h3>
-            <div class="row"><div class="col-md-1">Category:</div><div class="col-md-5"><a>Anime</a> - <a>Raw</a></div>
+            <div class="row"><div class="col-md-1">Category:</div><div class="col-md-5"><a href="/?c=1_0">Anime</a> - <a href="/?c=1_4">Raw</a></div>
               <div class="col-md-1">Date:</div><div class="col-md-5" data-timestamp="1597927415">2020-08-20 12:43 UTC</div></div>
             <div class="row"><div class="col-md-1">Submitter:</div><div class="col-md-5">Anonymous</div>
               <div class="col-md-1">Seeders:</div><div class="col-md-5"><span style="color: green;">7</span></div></div>
@@ -85,7 +85,7 @@ class NyaaHtmlParserTest {
         )
 
         assertEquals("Show - 01", detail.title)
-        assertEquals("Anime - Raw", detail.category)
+        assertEquals("1_4", detail.category)
         assertEquals("1.5 GiB", detail.totalSize)
         assertEquals("7", detail.seeders)
         assertEquals("/download/123.torrent", detail.torrentFile)
