@@ -124,12 +124,12 @@ fun TorrentItem(
 
                 // Seeders / leechers / downloads
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Stat(icon = Icons.Filled.ArrowUpward, value = torrent.seeders, color = NyaaTheme.colors.seeder)
+                    Stat(icon = Icons.Filled.ArrowUpward, label = stringResource(R.string.stat_seeders), value = torrent.seeders, color = NyaaTheme.colors.seeder)
                     Spacer(modifier = Modifier.width(14.dp))
-                    Stat(icon = Icons.Filled.ArrowDownward, value = torrent.leechers, color = NyaaTheme.colors.leecher)
+                    Stat(icon = Icons.Filled.ArrowDownward, label = stringResource(R.string.stat_leechers), value = torrent.leechers, color = NyaaTheme.colors.leecher)
                     torrent.downloads?.let { downloads ->
                         Spacer(modifier = Modifier.width(14.dp))
-                        Stat(icon = Icons.Filled.Download, value = downloads, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Stat(icon = Icons.Filled.Download, label = stringResource(R.string.stat_completed), value = downloads, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -185,9 +185,9 @@ private fun AvatarLabel(text: String, fontSize: androidx.compose.ui.unit.TextUni
 }
 
 @Composable
-private fun Stat(icon: ImageVector, value: Int, color: Color) {
+private fun Stat(icon: ImageVector, label: String, value: Int, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(15.dp))
         Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = value.toString(),
