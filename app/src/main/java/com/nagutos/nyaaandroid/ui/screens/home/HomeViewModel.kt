@@ -87,6 +87,12 @@ class HomeViewModel @JvmOverloads constructor(
         initialValue = emptyList()
     )
 
+    val releaseAlertsOn = ThemePreferences(application).releaseAlertsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
     // Declared before init, whose first load it must keep track of.
     private var loadJob: Job? = null
 
@@ -122,6 +128,10 @@ class HomeViewModel @JvmOverloads constructor(
 
     fun saveSearch(search: SavedSearch) {
         viewModelScope.launch { repository.insertSavedSearch(search) }
+    }
+
+    fun toggleSearchAlerts(search: SavedSearch) {
+        viewModelScope.launch { repository.setSearchAlerts(search, !search.alerts) }
     }
 
     fun deleteSavedSearch(search: SavedSearch) {

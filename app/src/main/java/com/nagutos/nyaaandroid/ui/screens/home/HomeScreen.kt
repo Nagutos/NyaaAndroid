@@ -34,6 +34,7 @@ fun HomeScreen(
     val favoriteIds = remember(favorites) { favorites.map { it.id }.toSet() }
     var showSearchDialog by rememberSaveable { mutableStateOf(false) }
     val savedSearches by viewModel.savedSearches.collectAsState()
+    val releaseAlertsOn by viewModel.releaseAlertsOn.collectAsState()
     val isFilterActive = !viewModel.isOnIndex
 
     BackHandler(enabled = isFilterActive) {
@@ -127,7 +128,8 @@ fun HomeScreen(
                         onSaveSearch = { viewModel.saveSearch(it) },
                         onDeleteSearch = { search ->
                             viewModel.deleteSavedSearch(search)
-                        }
+                        },
+                        onToggleAlerts = if (releaseAlertsOn) viewModel::toggleSearchAlerts else null
                     )
                 }
 

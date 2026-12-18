@@ -22,6 +22,8 @@ data class SavedSearch(
     @ColumnInfo(defaultValue = "NYAA") val site: String = "NYAA", // NyaaSite name
     @ColumnInfo(defaultValue = "0") val filter: Int = 0, // Nyaa "f" param
     @ColumnInfo(defaultValue = "") val user: String = "", // Uploader, empty for any
+    // Release alerts for this search, when they are on in the settings.
+    @ColumnInfo(defaultValue = "1") val alerts: Boolean = true,
     val createdAt: Long = System.currentTimeMillis()
 )
 
@@ -35,4 +37,7 @@ interface SavedSearchDao {
 
     @Delete
     suspend fun deleteSearch(search: SavedSearch)
+
+    @Query("UPDATE saved_searches SET alerts = :alerts WHERE id = :id")
+    suspend fun setAlerts(id: Int, alerts: Boolean)
 }

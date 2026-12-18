@@ -43,9 +43,9 @@ class MigrationTest {
                 val ids = generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList()
                 assertEquals(listOf("43", "sukebei-42"), ids)
             }
-            db.query("SELECT query, site, filter, user FROM saved_searches").use { c ->
+            db.query("SELECT query, site, filter, user, alerts FROM saved_searches").use { c ->
                 c.moveToFirst()
-                assertEquals(listOf("q", "NYAA", "0", ""), (0..3).map { c.getString(it) })
+                assertEquals(listOf("q", "NYAA", "0", "", "1"), (0..4).map { c.getString(it) })
             }
         } finally {
             room.close()

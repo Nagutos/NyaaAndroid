@@ -39,6 +39,7 @@ fun Backup.toJson(): String = JSONObject()
             .put("site", it.site)
             .put("filter", it.filter)
             .put("user", it.user)
+            .put("alerts", it.alerts)
             .put("createdAt", it.createdAt)
     }))
     .toString(2)
@@ -80,6 +81,7 @@ fun parseBackup(text: String): Backup {
                 site = o.optString("site", "NYAA"),
                 filter = o.optInt("filter", 0),
                 user = o.optString("user"),
+                alerts = o.optBoolean("alerts", true),
                 createdAt = o.optLong("createdAt", System.currentTimeMillis())
             )
         }.getOrNull()?.takeIf { it.label.isNotBlank() && it.site in sites && it.filter in 0..2 }

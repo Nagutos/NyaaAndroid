@@ -22,5 +22,10 @@ object Migrations {
         db.execSQL("ALTER TABLE saved_searches ADD COLUMN `user` TEXT NOT NULL DEFAULT ''")
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5)
+    /** Release alerts can be turned off per saved search; existing ones keep them. */
+    private val MIGRATION_5_6 = Migration(5, 6) { db ->
+        db.execSQL("ALTER TABLE saved_searches ADD COLUMN `alerts` INTEGER NOT NULL DEFAULT 1")
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

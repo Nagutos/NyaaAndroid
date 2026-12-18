@@ -17,7 +17,7 @@ class BackupTest {
     )
     private val search = SavedSearch(
         id = 7, label = "OP", query = "one piece", category = "1_2", sort = "seeders",
-        order = "asc", site = "SUKEBEI", filter = 2, user = "group", createdAt = 99L
+        order = "asc", site = "SUKEBEI", filter = 2, user = "group", alerts = false, createdAt = 99L
     )
 
     @Test

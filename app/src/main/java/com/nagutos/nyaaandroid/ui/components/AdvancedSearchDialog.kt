@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
@@ -91,7 +93,9 @@ fun AdvancedSearchDialog(
     onDismiss: () -> Unit,
     onSearch: (String, String, String, String, Int, String) -> Unit,
     onSaveSearch: (SavedSearch) -> Unit,
-    onDeleteSearch: (SavedSearch) -> Unit
+    onDeleteSearch: (SavedSearch) -> Unit,
+    // Null while release alerts are off in the settings: there is nothing to turn on per search.
+    onToggleAlerts: ((SavedSearch) -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -290,7 +294,19 @@ fun AdvancedSearchDialog(
                             },
                             label = { Text(saved.label) },
                             leadingIcon = {
-                                Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp))
+                                if (onToggleAlerts == null) {
+                                    Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        if (saved.alerts) Icons.Default.Notifications else Icons.Default.NotificationsOff,
+                                        contentDescription = stringResource(
+                                            if (saved.alerts) R.string.cd_alerts_turn_off else R.string.cd_alerts_turn_on, saved.label
+                                        ),
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clickable { onToggleAlerts(saved) }
+                                    )
+                                }
                             },
                             trailingIcon = {
                                 Icon(

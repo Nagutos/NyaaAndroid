@@ -21,9 +21,12 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 class ReleaseAlertsWorkTest {
 
+    private val requested = mutableListOf<String>()
+
     /** Nyaa is unreachable for the "broken" search and lists torrent 42 for any other. */
     private val api = object : NyaaApiService {
         override suspend fun getHtml(url: String): ResponseBody {
+            requested += url
             if ("q=broken" in url) throw IOException("unreachable")
             return """
                 <table class="torrent-list"><tbody><tr class="default">
@@ -40,7 +43,8 @@ class ReleaseAlertsWorkTest {
         preferences.setLastSeenRelease(2, 0)
         val searches = listOf(
             SavedSearch(id = 1, label = "broken", query = "broken", category = "0_0"),
-            SavedSearch(id = 2, label = "works", query = "works", category = "0_0")
+            SavedSearch(id = 2, label = "works", query = "works", category = "0_0"),
+            SavedSearch(id = 3, label = "muted", query = "muted", category = "0_0", alerts = false)
         )
         val notified = mutableListOf<String>()
 
@@ -50,5 +54,6 @@ class ReleaseAlertsWorkTest {
 
         assertEquals(listOf("works: New release"), notified)
         assertFalse(allChecked) // the broken search is retried later
+        assertFalse("a muted search is not even fetched", requested.any { "q=muted" in it })
     }
 }

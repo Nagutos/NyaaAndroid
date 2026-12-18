@@ -75,7 +75,7 @@ internal suspend fun checkSavedSearches(
     var allChecked = true
     for (search in searches) {
         val site = runCatching { NyaaSite.valueOf(search.site) }.getOrDefault(NyaaSite.NYAA)
-        if (site == NyaaSite.SUKEBEI && !sukebeiEnabled) continue
+        if (!search.alerts || (site == NyaaSite.SUKEBEI && !sukebeiEnabled)) continue
 
         val torrents = try {
             // Newest first whatever the search's own sort, so page 1 holds every new release.

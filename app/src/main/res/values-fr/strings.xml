@@ -156,7 +156,7 @@
     <string name="backup_imported">%1$s et %2$s ajoutés</string>
     <string name="settings_alerts">Alertes de sortie</string>
     <string name="alerts_enable">Signaler les nouvelles sorties</string>
-    <string name="alerts_enable_hint">Vérifie les recherches enregistrées toutes les quelques heures et signale les nouveaux torrents.</string>
+    <string name="alerts_enable_hint">Vérifie les recherches enregistrées toutes les quelques heures et signale les nouveaux torrents. La cloche de chaque recherche enregistrée coupe ou active ses alertes.</string>
     <string name="alerts_permission_denied">Les notifications sont bloquées pour cette app</string>
     <string name="alerts_channel">Nouvelles sorties</string>
     <plurals name="alerts_new_releases">
@@ -194,4 +194,6 @@
     <string name="error_unreadable">Nyaa a envoyé une page que l\'app ne sait pas lire. Réessayez plus tard, ou mettez l\'app à jour.</string>
     <string name="link_not_nyaa">Ce n\'est pas un lien de torrent Nyaa.</string>
     <string name="link_sukebei_off">Activez Sukebei dans les paramètres pour ouvrir ce lien.</string>
+    <string name="cd_alerts_turn_off">Couper les alertes de %1$s</string>
+    <string name="cd_alerts_turn_on">Activer les alertes de %1$s</string>
 </resources>

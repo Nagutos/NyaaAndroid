@@ -50,6 +50,10 @@ class FavoriteRepository(context: Context) {
         savedSearchDao.deleteSearch(search)
     }
 
+    suspend fun setSearchAlerts(search: SavedSearch, alerts: Boolean) {
+        savedSearchDao.setAlerts(search.id, alerts)
+    }
+
     suspend fun exportBackup() = Backup(allFavorites.first(), allSavedSearches.first())
 
     /**
