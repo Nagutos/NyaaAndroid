@@ -118,6 +118,22 @@ The APK is written to `app/build/outputs/apk/debug/`.
 > If Gradle picks up an unsupported JDK, point it at a compatible one explicitly, for
 > example `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk`.
 
+## Publishing a release
+
+Set `versionName` (and a higher `versionCode`) in `app/build.gradle.kts`, commit, then push a
+tag with the same name, e.g. `git tag 1.2.0 && git push origin 1.2.0`. The `Release` workflow
+builds the APK, signs it and publishes it as a GitHub release.
+
+It needs four repository secrets, from the key that signed every earlier release (an APK signed
+with another key cannot update an installed copy, so the workflow refuses to publish it):
+
+```bash
+base64 -w0 release.jks | gh secret set KEYSTORE_BASE64
+gh secret set KEYSTORE_PASSWORD
+gh secret set KEY_ALIAS
+gh secret set KEY_PASSWORD
+```
+
 ## Project structure
 
 ```
