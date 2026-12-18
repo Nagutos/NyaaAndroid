@@ -80,7 +80,8 @@ fun FavoritesScreen(
                             }
                         },
                         onClick = { onTorrentClick(torrentUI.detailUrl) },
-                        modifier = modifier
+                        modifier = modifier,
+                        showStats = false
                     )
                 }
             )

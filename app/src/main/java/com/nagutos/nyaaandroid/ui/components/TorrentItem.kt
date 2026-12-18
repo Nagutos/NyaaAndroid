@@ -53,7 +53,9 @@ fun TorrentItem(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Favorites hold the counts of the day they were saved: only the detail page has current ones.
+    showStats: Boolean = true
 ) {
     // Nyaa marks trusted rows green and remake rows red; mirror that with a card border.
     val accentBorder = when {
@@ -124,10 +126,8 @@ fun TorrentItem(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 // Seeders / leechers / downloads
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showStats) Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Stat(icon = Icons.Filled.ArrowUpward, label = stringResource(R.string.stat_seeders), value = torrent.seeders, color = NyaaTheme.colors.seeder)
                     Spacer(modifier = Modifier.width(14.dp))
                     Stat(icon = Icons.Filled.ArrowDownward, label = stringResource(R.string.stat_leechers), value = torrent.leechers, color = NyaaTheme.colors.leecher)
