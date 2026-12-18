@@ -194,8 +194,14 @@
     <string name="error_unreadable">Nyaa a envoyé une page que l\'app ne sait pas lire. Réessayez plus tard, ou mettez l\'app à jour.</string>
     <string name="link_not_nyaa">Ce n\'est pas un lien de torrent Nyaa.</string>
     <string name="link_sukebei_off">Activez Sukebei dans les paramètres pour ouvrir ce lien.</string>
-    <string name="cd_alerts_turn_off">Couper les alertes de %1$s</string>
-    <string name="cd_alerts_turn_on">Activer les alertes de %1$s</string>
     <string name="alerts_blocked">Android masque les notifications de l\'app : aucune alerte ne s\'affichera.</string>
     <string name="alerts_open_settings">Ouvrir les réglages des notifications</string>
+    <string name="search_quick_filters_hint">Appui long sur un filtre pour le renommer, le mettre à jour ou le supprimer.</string>
+    <string name="search_filter_updated">« %1$s » mis à jour</string>
+    <string name="search_filter_options">Options</string>
+    <string name="action_rename">Renommer</string>
+    <string name="search_filter_replace">Remplacer par les filtres actuels</string>
+    <string name="alerts_mute">Couper les alertes</string>
+    <string name="alerts_unmute">Activer les alertes</string>
+    <string name="cd_alerts_muted">Alertes coupées</string>
 </resources>

@@ -1,6 +1,10 @@
 package com.nagutos.nyaaandroid.ui.components
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,6 +28,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -33,8 +40,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -46,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +65,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,7 +122,11 @@ fun AdvancedSearchDialog(
     var isDescending by rememberSaveable { mutableStateOf(initialOrder != "asc") }
     var selectedFilter by rememberSaveable { mutableStateOf(initialFilter) }
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
-    var filterLabel by rememberSaveable { mutableStateOf("") }
+    // A TextFieldValue, so a rename can open with the old name selected and be typed over.
+    var filterLabel by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    // The saved search being renamed; null when the dialog saves a new one.
+    var renamingId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current
 
     val submit = {
         onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
@@ -280,10 +300,17 @@ fun AdvancedSearchDialog(
                 }
             }
             if (savedSearches.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.search_quick_filters_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     savedSearches.forEach { saved ->
-                        InputChip(
-                            selected = false,
+                        SavedSearchChip(
+                            saved = saved,
+                            // Alerts off in the settings: muting one search would change nothing.
+                            showAlerts = onToggleAlerts != null,
                             onClick = {
                                 query = saved.query
                                 selectedCategory = saved.category.ifBlank { "0_0" }
@@ -292,37 +319,27 @@ fun AdvancedSearchDialog(
                                 selectedFilter = saved.filter
                                 uploader = saved.user
                             },
-                            label = { Text(saved.label) },
-                            leadingIcon = {
-                                if (onToggleAlerts == null) {
-                                    Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(18.dp))
-                                } else {
-                                    Icon(
-                                        if (saved.alerts) Icons.Default.Notifications else Icons.Default.NotificationsOff,
-                                        contentDescription = stringResource(
-                                            if (saved.alerts) R.string.cd_alerts_turn_off else R.string.cd_alerts_turn_on, saved.label
-                                        ),
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable { onToggleAlerts(saved) }
-                                    )
+                            onRename = {
+                                renamingId = saved.id
+                                filterLabel = TextFieldValue(saved.label, selection = TextRange(0, saved.label.length))
+                                showSaveDialog = true
+                            },
+                            // Keyword-less searches cannot be saved, so they cannot replace one either.
+                            onReplace = if (query.isNotEmpty()) {
+                                {
+                                    onSaveSearch(saved.copy(
+                                        query = query,
+                                        category = selectedCategory,
+                                        sort = selectedSort,
+                                        order = if (isDescending) "desc" else "asc",
+                                        filter = selectedFilter,
+                                        user = uploader.trim()
+                                    ))
+                                    Toast.makeText(context, context.getString(R.string.search_filter_updated, saved.label), Toast.LENGTH_SHORT).show()
                                 }
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.cd_delete),
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .clickable { onDeleteSearch(saved) }
-                                )
-                            },
-                            colors = InputChipDefaults.inputChipColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                leadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                trailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
+                            } else null,
+                            onToggleAlerts = { onToggleAlerts?.invoke(saved) },
+                            onDelete = { onDeleteSearch(saved) }
                         )
                     }
                 }
@@ -362,13 +379,22 @@ fun AdvancedSearchDialog(
     }
 
     if (showSaveDialog) {
+        val renaming = savedSearches.find { it.id == renamingId }
+        val close = {
+            filterLabel = TextFieldValue()
+            renamingId = null
+            showSaveDialog = false
+        }
         AlertDialog(
-            onDismissRequest = { showSaveDialog = false },
+            onDismissRequest = close,
             title = { Text(stringResource(R.string.search_name_filter)) },
             text = {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
                 OutlinedTextField(
                     value = filterLabel,
                     onValueChange = { filterLabel = it },
+                    modifier = Modifier.focusRequester(focus),
                     label = { Text(stringResource(R.string.search_filter_name_hint)) },
                     singleLine = true
                 )
@@ -377,8 +403,8 @@ fun AdvancedSearchDialog(
                 Button(
                     onClick = {
                         onSaveSearch(
-                            SavedSearch(
-                                label = filterLabel,
+                            renaming?.copy(label = filterLabel.text.trim()) ?: SavedSearch(
+                                label = filterLabel.text.trim(),
                                 query = query,
                                 category = selectedCategory,
                                 sort = selectedSort,
@@ -388,14 +414,13 @@ fun AdvancedSearchDialog(
                                 user = uploader.trim()
                             )
                         )
-                        filterLabel = ""
-                        showSaveDialog = false
+                        close()
                     },
-                    enabled = filterLabel.isNotBlank()
+                    enabled = filterLabel.text.isNotBlank()
                 ) { Text(stringResource(R.string.search_save_filters)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -409,4 +434,75 @@ private fun SectionLabel(text: String) {
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+}
+
+/**
+ * A saved search: a tap applies it, a long press opens its options. Its icon only shows whether
+ * its alerts are muted, so the chip has no small separate touch targets.
+ */
+@Composable
+private fun SavedSearchChip(
+    saved: SavedSearch,
+    showAlerts: Boolean,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onReplace: (() -> Unit)?,
+    onToggleAlerts: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val optionsLabel = stringResource(R.string.search_filter_options)
+    Box {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = optionsLabel,
+                    onLongClick = { menuOpen = true },
+                    onClick = onClick
+                )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 12.dp)
+            ) {
+                val muted = showAlerts && !saved.alerts
+                Icon(
+                    if (muted) Icons.Default.NotificationsOff else Icons.Default.Bookmark,
+                    contentDescription = if (muted) stringResource(R.string.cd_alerts_muted) else null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(saved.label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_rename)) },
+                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                onClick = { menuOpen = false; onRename() }
+            )
+            if (onReplace != null) DropdownMenuItem(
+                text = { Text(stringResource(R.string.search_filter_replace)) },
+                leadingIcon = { Icon(Icons.Default.Sync, contentDescription = null) },
+                onClick = { menuOpen = false; onReplace() }
+            )
+            if (showAlerts) DropdownMenuItem(
+                text = { Text(stringResource(if (saved.alerts) R.string.alerts_mute else R.string.alerts_unmute)) },
+                leadingIcon = {
+                    Icon(if (saved.alerts) Icons.Default.NotificationsOff else Icons.Default.Notifications, contentDescription = null)
+                },
+                onClick = { menuOpen = false; onToggleAlerts() }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cd_delete)) },
+                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                onClick = { menuOpen = false; onDelete() }
+            )
+        }
+    }
 }
