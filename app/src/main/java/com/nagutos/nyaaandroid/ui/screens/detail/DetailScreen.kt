@@ -432,13 +432,13 @@ fun TorrentDetailView(
     }
 }
 
+private val MAX_CONTENT_WIDTH = 840.dp
+
 /**
  * Nyaa's ".torrent" links are stored relative (e.g. "/download/1234.torrent" or
  * "//nyaa.si/download/..."). Resolve them to an absolute https URL the browser /
  * download manager can open.
  */
-private val MAX_CONTENT_WIDTH = 840.dp
-
 private fun normalizeTorrentUrl(raw: String, baseUrl: String): String = when {
     raw.startsWith("http") -> raw
     raw.startsWith("//") -> "https:$raw"
