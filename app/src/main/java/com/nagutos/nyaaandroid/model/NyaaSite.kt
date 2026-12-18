@@ -22,6 +22,14 @@ enum class NyaaSite(val baseUrl: String) {
  * Unique id for a torrent page url. Each index numbers its torrents separately, so Sukebei ids
  * carry a prefix. Favorites are stored under this id (see MIGRATION_3_4).
  */
+private val DETAIL_LINK = Regex("""https?://(sukebei\.)?nyaa\.si/view/(\d+)""", RegexOption.IGNORE_CASE)
+
+/** The first torrent page link in [text] (a shared message may hold more than the link), as an https url. */
+fun detailUrlIn(text: String): String? = DETAIL_LINK.find(text)?.let { match ->
+    val site = if (match.groupValues[1].isEmpty()) NyaaSite.NYAA else NyaaSite.SUKEBEI
+    "${site.baseUrl}/view/${match.groupValues[2]}"
+}
+
 fun torrentIdFromUrl(url: String): String {
     val number = url.substringAfterLast("/")
     return if (NyaaSite.fromUrl(url) == NyaaSite.SUKEBEI) "sukebei-$number" else number

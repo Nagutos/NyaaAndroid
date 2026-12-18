@@ -192,4 +192,6 @@
     <string name="action_copy_magnet">Copier le lien magnet</string>
     <string name="action_copy_hash">Copier le hash</string>
     <string name="error_unreadable">Nyaa a envoyé une page que l\'app ne sait pas lire. Réessayez plus tard, ou mettez l\'app à jour.</string>
+    <string name="link_not_nyaa">Ce n\'est pas un lien de torrent Nyaa.</string>
+    <string name="link_sukebei_off">Activez Sukebei dans les paramètres pour ouvrir ce lien.</string>
 </resources>

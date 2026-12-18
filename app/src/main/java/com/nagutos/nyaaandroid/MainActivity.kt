@@ -2,6 +2,8 @@ package com.nagutos.nyaaandroid
 
 import android.app.UiModeManager
 import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -35,6 +39,7 @@ import com.nagutos.nyaaandroid.ui.screens.favorites.FavoritesScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModel
 import com.nagutos.nyaaandroid.model.NyaaSite
+import com.nagutos.nyaaandroid.model.detailUrlIn
 import com.nagutos.nyaaandroid.ui.screens.settings.SettingsScreen
 import com.nagutos.nyaaandroid.ui.theme.NyaaAndroidTheme
 import com.nagutos.nyaaandroid.utils.AppTheme
@@ -48,6 +53,21 @@ import java.net.URLEncoder
 
 class MainActivity : ComponentActivity() {
 
+    // The Nyaa link the app was opened with (a tapped or shared link), until it is shown.
+    private var openedLink by mutableStateOf<String?>(null)
+    private var openedWithText by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readLink(intent)
+    }
+
+    private fun readLink(intent: Intent) {
+        val text = intent.dataString ?: intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        openedLink = detailUrlIn(text)
+        openedWithText = openedLink == null
+    }
+
     // Apply the saved in-app language before any resource is resolved.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleManager.applySavedLocale(newBase))
@@ -56,6 +76,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Not again when the activity is recreated: the link is already open.
+        if (savedInstanceState == null) readLink(intent)
 
         val themePreferences = ThemePreferences(applicationContext)
 
@@ -152,6 +174,10 @@ class MainActivity : ComponentActivity() {
                 // Bottom bar on phones in portrait; a side rail when the window is wide (landscape,
                 // tablets), where a bottom bar would eat a quarter of the height.
                 val wide = LocalConfiguration.current.screenWidthDp >= 600
+
+                val openDetail: (String) -> Unit = { url ->
+                    navController.navigate("detail/${URLEncoder.encode(url, "UTF-8")}")
+                }
 
                 class NavEntry(val label: String, val selected: Boolean, val onClick: () -> Unit, val icon: @Composable () -> Unit)
                 val navEntries = buildList {
@@ -254,10 +280,7 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     HomeScreen(
                                         viewModel = homeViewModel,
-                                        onTorrentClick = { url ->
-                                            val encodedUrl = URLEncoder.encode(url, "UTF-8")
-                                            navController.navigate("detail/$encodedUrl")
-                                        },
+                                        onTorrentClick = openDetail,
                                         onSettingsClick = {
                                             navController.navigate("settings")
                                         }
@@ -267,10 +290,7 @@ class MainActivity : ComponentActivity() {
                                 // --- Favorite Screen ---
                                 composable(Screen.Favorites.route) {
                                     FavoritesScreen(
-                                        onTorrentClick = { url ->
-                                            val encodedUrl = URLEncoder.encode(url, "UTF-8")
-                                            navController.navigate("detail/$encodedUrl")
-                                        },
+                                        onTorrentClick = openDetail,
                                         onSettingsClick = {
                                             navController.navigate("settings")
                                         }
@@ -306,6 +326,25 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navController.popBackStack() }
                                     )
                                 }
+                            }
+                            // After the NavHost, so its graph is set when this runs.
+                            LaunchedEffect(openedLink, openedWithText, sukebeiEnabled) {
+                                if (openedWithText) {
+                                    Toast.makeText(this@MainActivity, R.string.link_not_nyaa, Toast.LENGTH_SHORT).show()
+                                    openedWithText = false
+                                }
+                                val link = openedLink ?: return@LaunchedEffect
+                                if (NyaaSite.fromUrl(link) == NyaaSite.SUKEBEI) {
+                                    // Sukebei stays opt-in, even through a link.
+                                    if (sukebeiEnabled == null) return@LaunchedEffect
+                                    if (sukebeiEnabled == false) {
+                                        Toast.makeText(this@MainActivity, R.string.link_sukebei_off, Toast.LENGTH_LONG).show()
+                                        openedLink = null
+                                        return@LaunchedEffect
+                                    }
+                                }
+                                openDetail(link)
+                                openedLink = null
                             }
                         }
                     }
