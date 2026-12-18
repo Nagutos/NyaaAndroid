@@ -57,44 +57,58 @@ internal fun TorrentUI.number(): Long = id.substringAfterLast('-').toLongOrNull(
 internal fun newReleases(torrents: List<TorrentUI>, lastSeen: Long?): List<TorrentUI> =
     if (lastSeen == null) emptyList() else torrents.filter { it.number() > lastSeen }
 
+/**
+ * Checks every saved search and calls [notify] with its new releases. A search that fails does
+ * not stop the others: returns false if any failed, so the work is retried later.
+ */
+internal suspend fun checkSavedSearches(
+    searches: List<SavedSearch>,
+    repository: TorrentRepository,
+    preferences: ThemePreferences,
+    notify: (SavedSearch, List<TorrentUI>) -> Unit
+): Boolean {
+    val sukebeiEnabled = preferences.sukebeiEnabledFlow.first()
+    var allChecked = true
+    for (search in searches) {
+        val site = runCatching { NyaaSite.valueOf(search.site) }.getOrDefault(NyaaSite.NYAA)
+        if (site == NyaaSite.SUKEBEI && !sukebeiEnabled) continue
+
+        val torrents = try {
+            // Newest first whatever the search's own sort, so page 1 holds every new release.
+            repository.getTorrents(
+                query = search.query, category = search.category, page = 1,
+                user = search.user.ifBlank { null }, sort = "id", order = "desc",
+                filter = search.filter, site = site
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // An uploader that no longer exists has no releases; anything else is worth a retry.
+            if (e.isNotFound()) emptyList() else {
+                Log.w(TAG, "Check failed for saved search ${search.id}", e)
+                allChecked = false
+                continue
+            }
+        }
+
+        val lastSeen = preferences.lastSeenRelease(search.id)
+        val fresh = newReleases(torrents, lastSeen)
+        // Record 0 for an empty first check, so the search's very first result counts as new.
+        val newest = maxOf(lastSeen ?: 0, torrents.maxOfOrNull { it.number() } ?: 0)
+        if (newest != lastSeen) preferences.setLastSeenRelease(search.id, newest)
+        if (fresh.isNotEmpty()) notify(search, fresh)
+    }
+    return allChecked
+}
+
 class ReleaseAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val preferences = ThemePreferences(applicationContext)
         if (!preferences.releaseAlertsFlow.first()) return Result.success()
-        val sukebeiEnabled = preferences.sukebeiEnabledFlow.first()
         val searches = FavoriteRepository(applicationContext).allSavedSearches.first()
-        val repository = TorrentRepository()
-
-        for (search in searches) {
-            val site = runCatching { NyaaSite.valueOf(search.site) }.getOrDefault(NyaaSite.NYAA)
-            if (site == NyaaSite.SUKEBEI && !sukebeiEnabled) continue
-
-            val torrents = try {
-                // Newest first whatever the search's own sort, so page 1 holds every new release.
-                repository.getTorrents(
-                    query = search.query, category = search.category, page = 1,
-                    user = search.user.ifBlank { null }, sort = "id", order = "desc",
-                    filter = search.filter, site = site
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // An uploader that no longer exists has no releases; anything else is worth a retry.
-                if (e.isNotFound()) emptyList() else {
-                    Log.w(TAG, "Check failed for saved search ${search.id}", e)
-                    return Result.retry()
-                }
-            }
-
-            val lastSeen = preferences.lastSeenRelease(search.id)
-            val fresh = newReleases(torrents, lastSeen)
-            // Record 0 for an empty first check, so the search's very first result counts as new.
-            val newest = maxOf(lastSeen ?: 0, torrents.maxOfOrNull { it.number() } ?: 0)
-            if (newest != lastSeen) preferences.setLastSeenRelease(search.id, newest)
-            if (fresh.isNotEmpty()) notify(search, fresh)
-        }
-        return Result.success()
+        val allChecked = checkSavedSearches(searches, TorrentRepository(), preferences, ::notify)
+        return if (allChecked) Result.success() else Result.retry()
     }
 
     private fun notify(search: SavedSearch, fresh: List<TorrentUI>) {
