@@ -8,6 +8,7 @@ import com.nagutos.nyaaandroid.model.TorrentUI
 import com.nagutos.nyaaandroid.model.torrentIdFromUrl
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.jsoup.parser.Parser
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,6 +91,32 @@ object NyaaHtmlParser {
             isTrusted = isTrusted,
             isRemake = isRemake
         )
+    }
+
+    private val RSS_DATE get() = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US)
+
+    /** Nyaa's RSS feed of a search (`?page=rss`), newest first. */
+    fun parseRss(xml: String): List<TorrentUI> {
+        val doc = Jsoup.parse(xml, "", Parser.xmlParser())
+        if (doc.selectFirst("rss > channel") == null) throw UnreadablePageException()
+        return doc.select("item").mapNotNull { item ->
+            fun field(name: String) = item.selectFirst(name)?.text()?.trim().orEmpty()
+            val detailUrl = field("guid").takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+            TorrentUI(
+                id = torrentIdFromUrl(detailUrl),
+                title = field("title"),
+                category = field("nyaa|categoryId"),
+                size = field("nyaa|size"),
+                date = runCatching { formatTimestamp(RSS_DATE.parse(field("pubDate"))!!.time / 1000) }
+                    .getOrDefault(field("pubDate")),
+                seeders = field("nyaa|seeders").toIntOrNull() ?: 0,
+                leechers = field("nyaa|leechers").toIntOrNull() ?: 0,
+                downloads = field("nyaa|downloads").toIntOrNull() ?: 0,
+                detailUrl = detailUrl,
+                isTrusted = field("nyaa|trusted") == "Yes",
+                isRemake = field("nyaa|remake") == "Yes"
+            )
+        }
     }
 
     // --- PARSING DETAIL ---

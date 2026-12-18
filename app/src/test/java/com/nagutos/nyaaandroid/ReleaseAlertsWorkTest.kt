@@ -13,6 +13,7 @@ import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,11 +29,11 @@ class ReleaseAlertsWorkTest {
         override suspend fun getHtml(url: String): ResponseBody {
             requested += url
             if ("q=broken" in url) throw IOException("unreachable")
+            assertTrue("alerts read the RSS feed", "page=rss" in url)
             return """
-                <table class="torrent-list"><tbody><tr class="default">
-                  <td><a href="/?c=1_2"></a></td><td><a href="/view/42">New release</a></td>
-                  <td></td><td>1 GiB</td><td>x</td><td>1</td><td>0</td><td>0</td>
-                </tr></tbody></table>
+                <rss version="2.0"><channel><item>
+                  <title>New release</title><guid isPermaLink="true">https://nyaa.si/view/42</guid>
+                </item></channel></rss>
             """.toResponseBody()
         }
     }

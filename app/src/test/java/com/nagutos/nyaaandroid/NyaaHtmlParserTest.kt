@@ -113,4 +113,34 @@ class NyaaHtmlParserTest {
         assertThrows(UnreadablePageException::class.java) { NyaaHtmlParser.parseTorrents("<h1>Just a moment...</h1>") }
         assertThrows(UnreadablePageException::class.java) { NyaaHtmlParser.parseDetail("<h1>Just a moment...</h1>") }
     }
+
+    @Test
+    fun `reads the RSS feed`() {
+        // An item as nyaa.si sends it.
+        val xml = """
+            <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:nyaa="https://nyaa.si/xmlns/nyaa" version="2.0">
+            <channel><title>Nyaa</title>
+            <item>
+              <title>[AnoZu] One Piece S23E09 1080p</title>
+              <link>https://nyaa.si/download/2197819.torrent</link>
+              <guid isPermaLink="true">https://nyaa.si/view/2197819</guid>
+              <pubDate>Thu, 20 Aug 2020 12:43:35 -0000</pubDate>
+              <nyaa:seeders>215</nyaa:seeders><nyaa:leechers>4</nyaa:leechers><nyaa:downloads>877</nyaa:downloads>
+              <nyaa:categoryId>1_2</nyaa:categoryId><nyaa:size>1.4 GiB</nyaa:size>
+              <nyaa:trusted>Yes</nyaa:trusted><nyaa:remake>No</nyaa:remake>
+            </item>
+            </channel></rss>
+        """
+        val torrent = NyaaHtmlParser.parseRss(xml).single()
+
+        assertEquals("2197819", torrent.id)
+        assertEquals("[AnoZu] One Piece S23E09 1080p", torrent.title)
+        assertEquals("https://nyaa.si/view/2197819", torrent.detailUrl)
+        assertEquals("1_2", torrent.category)
+        assertEquals("1.4 GiB", torrent.size)
+        assertEquals("2020-08-20 12:43", torrent.date) // UTC, see setUp
+        assertEquals(listOf(215, 4, 877), listOf(torrent.seeders, torrent.leechers, torrent.downloads))
+        assertTrue(torrent.isTrusted && !torrent.isRemake)
+        assertThrows(UnreadablePageException::class.java) { NyaaHtmlParser.parseRss("<html><h1>Just a moment...</h1></html>") }
+    }
 }

@@ -32,19 +32,40 @@ class TorrentRepository(
         filter: Int = 0,
         site: NyaaSite = NyaaSite.NYAA
     ): List<TorrentUI> = withContext(io) {
-        val url = "${site.baseUrl}/".toHttpUrl().newBuilder().apply {
-            addQueryParameter("f", filter.toString())
-            addQueryParameter("c", category)
-            if (query.isNotBlank()) addQueryParameter("q", query)
+        val url = searchUrl(site, query, category, user, filter) {
             addQueryParameter("p", page.toString())
-            if (!user.isNullOrBlank()) addQueryParameter("u", user)
             addQueryParameter("s", sort)
             addQueryParameter("o", order)
-        }.build().toString()
-
+        }
         val body = api.getHtml(url)
         NyaaHtmlParser.parseTorrents(body.string(), site)
     }
+
+    /**
+     * The newest torrents of a search, from Nyaa's RSS feed: for background checks, which should
+     * not break when the site changes its web pages.
+     */
+    suspend fun getNewest(
+        query: String,
+        category: String,
+        user: String?,
+        filter: Int,
+        site: NyaaSite
+    ): List<TorrentUI> = withContext(io) {
+        val url = searchUrl(site, query, category, user, filter) { addQueryParameter("page", "rss") }
+        NyaaHtmlParser.parseRss(api.getHtml(url).string())
+    }
+
+    private fun searchUrl(
+        site: NyaaSite, query: String, category: String, user: String?, filter: Int,
+        more: okhttp3.HttpUrl.Builder.() -> Unit
+    ): String = "${site.baseUrl}/".toHttpUrl().newBuilder().apply {
+        addQueryParameter("f", filter.toString())
+        addQueryParameter("c", category)
+        if (query.isNotBlank()) addQueryParameter("q", query)
+        if (!user.isNullOrBlank()) addQueryParameter("u", user)
+        more()
+    }.build().toString()
 
     /** Fetch the raw bytes of a resource (e.g. a .torrent file) for saving to user storage. */
     suspend fun downloadBytes(url: String): ByteArray = withContext(io) {

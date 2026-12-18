@@ -78,11 +78,10 @@ internal suspend fun checkSavedSearches(
         if (!search.alerts || (site == NyaaSite.SUKEBEI && !sukebeiEnabled)) continue
 
         val torrents = try {
-            // Newest first whatever the search's own sort, so page 1 holds every new release.
-            repository.getTorrents(
-                query = search.query, category = search.category, page = 1,
-                user = search.user.ifBlank { null }, sort = "id", order = "desc",
-                filter = search.filter, site = site
+            // Newest first whatever the search's own sort, so the feed holds every new release.
+            repository.getNewest(
+                query = search.query, category = search.category,
+                user = search.user.ifBlank { null }, filter = search.filter, site = site
             )
         } catch (e: CancellationException) {
             throw e

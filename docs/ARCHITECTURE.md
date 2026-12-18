@@ -153,6 +153,9 @@ as Compose state, so toggling a heart updates every screen reactively.
   migrates to the `android.sourceSets` DSL.
 * Room schemas are generated via KSP (`kspDebugKotlin`) into `app/schemas`.
 * No API keys or secrets are needed — the app talks to public Nyaa pages only.
+* Release alerts (`alerts/ReleaseAlerts.kt`) check each saved search every 3 hours through
+  Nyaa's RSS feed (`?page=rss`, same parameters as a search), which changes less often than
+  the web pages the rest of the app parses.
 
 ---
 
@@ -161,4 +164,3 @@ as Compose state, so toggling a heart updates every screen reactively.
 Some natural next steps, roughly ordered by effort:
 
 * **Infinite scroll** — replace the prev/next pager in `TorrentList` with append-on-scroll.
-* **RSS import** — Nyaa exposes RSS feeds per search; could feed a "watch" feature.
