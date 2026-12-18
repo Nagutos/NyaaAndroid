@@ -33,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -324,14 +326,16 @@ private fun <T> SettingDropdown(
             onDismissRequest = { expanded = false }
         ) {
             options.forEach { (label, value) ->
+                val isSelected = value == selected
                 DropdownMenuItem(
                     text = { Text(label) },
+                    modifier = Modifier.semantics { this.selected = isSelected },
                     onClick = {
                         onSelect(value)
                         expanded = false
                     },
                     trailingIcon = {
-                        if (value == selected) Icon(Icons.Default.Check, contentDescription = null)
+                        if (isSelected) Icon(Icons.Default.Check, contentDescription = null)
                     }
                 )
             }
