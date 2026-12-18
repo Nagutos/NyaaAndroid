@@ -1,8 +1,6 @@
 package com.nagutos.nyaaandroid.ui.screens.favorites
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -15,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nagutos.nyaaandroid.R
 import kotlinx.coroutines.launch
+import com.nagutos.nyaaandroid.ui.components.CardRows
 import com.nagutos.nyaaandroid.ui.components.TorrentItem
 import com.nagutos.nyaaandroid.ui.components.toTorrentUI
 
@@ -63,16 +62,13 @@ fun FavoritesScreen(
                 Text(stringResource(R.string.favorites_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .padding(padding)
-                    .fillMaxSize(),
+            CardRows(
+                items = favorites,
+                key = { it.id },
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(favorites, key = { it.id }) { favorite ->
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                card = { favorite, modifier ->
                     val torrentUI = remember(favorite) { favorite.toTorrentUI() }
-
                     TorrentItem(
                         torrent = torrentUI,
                         isFavorite = true,
@@ -83,10 +79,11 @@ fun FavoritesScreen(
                                 if (result == SnackbarResult.ActionPerformed) viewModel.restore(favorite)
                             }
                         },
-                        onClick = { onTorrentClick(torrentUI.detailUrl) }
+                        onClick = { onTorrentClick(torrentUI.detailUrl) },
+                        modifier = modifier
                     )
                 }
-            }
+            )
         }
     }
 }

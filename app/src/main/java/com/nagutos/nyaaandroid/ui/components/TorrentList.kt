@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,79 +52,99 @@ fun TorrentList(
 ) {
     val listState = rememberLazyListState()
 
-    // Side by side when there is room (landscape, tablets). Rows of a plain list rather than
-    // a grid, so the scrollbar keeps counting one item per row.
+    CardRows(
+        items = torrents,
+        key = { it.id },
+        state = listState,
+        contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp, start = 8.dp, end = 8.dp),
+        modifier = Modifier.simpleVerticalScrollbar(listState),
+        card = { torrent, modifier ->
+            TorrentItem(
+                torrent = torrent,
+                isFavorite = favoriteIds.contains(torrent.id),
+                onToggleFavorite = { onToggleFavorite(torrent) },
+                onClick = { onTorrentClick(torrent.detailUrl) },
+                modifier = modifier
+            )
+        }
+    ) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                horizontalArrangement = Arrangement.Center, // Centré
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onPrevious,
+                    enabled = currentPage > 1,
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous))
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.page_label, currentPage),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                IconButton(
+                    onClick = onNext,
+                    enabled = currentPage < MAX_PAGE,
+                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Cards side by side when there is room (landscape, tablets): rows of a plain list rather than
+ * a grid, so the scrollbar keeps counting one item per row. [footer] goes after the cards.
+ */
+@Composable
+fun <T> CardRows(
+    items: List<T>,
+    key: (T) -> Any,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    card: @Composable (item: T, modifier: Modifier) -> Unit,
+    footer: LazyListScope.() -> Unit = {}
+) {
     BoxWithConstraints {
         val columns = (maxWidth / MIN_CARD_WIDTH).toInt().coerceIn(1, 2)
         LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = 80.dp, top = 8.dp, start = 8.dp, end = 8.dp),
+            state = state,
+            contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.simpleVerticalScrollbar(listState)
+            modifier = modifier
         ) {
-            items(
-                items = torrents.chunked(columns),
-                key = { it.first().id }
-            ) { row ->
+            items(items = items.chunked(columns), key = { key(it.first()) }) { row ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.height(IntrinsicSize.Min)
                 ) {
-                    row.forEach { torrent ->
-                        TorrentItem(
-                            torrent = torrent,
-                            isFavorite = favoriteIds.contains(torrent.id),
-                            onToggleFavorite = { onToggleFavorite(torrent) },
-                            onClick = { onTorrentClick(torrent.detailUrl) },
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                        )
-                    }
+                    row.forEach { item -> card(item, Modifier.weight(1f).fillMaxHeight()) }
                     // Keep a lone last card at half width, like the ones above it.
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp),
-                    horizontalArrangement = Arrangement.Center, // Centré
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onPrevious,
-                        enabled = currentPage > 1,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous))
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(R.string.page_label, currentPage),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    IconButton(
-                        onClick = onNext,
-                        enabled = currentPage < MAX_PAGE,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next))
-                    }
-                }
-            }
+            footer()
         }
     }
 }
