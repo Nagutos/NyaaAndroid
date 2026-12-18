@@ -184,4 +184,6 @@
     <string name="subcategory_pictures">Pictures</string>
     <string name="subcategory_photobooks">Photobooks</string>
     <string name="subcategory_videos">Videos</string>
+    <string name="folder_expanded">Expanded</string>
+    <string name="folder_collapsed">Collapsed</string>
 </resources>

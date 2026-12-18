@@ -187,4 +187,6 @@
     <string name="subcategory_pictures">Images</string>
     <string name="subcategory_photobooks">Photobooks</string>
     <string name="subcategory_videos">Vidéos</string>
+    <string name="folder_expanded">Ouvert</string>
+    <string name="folder_collapsed">Fermé</string>
 </resources>

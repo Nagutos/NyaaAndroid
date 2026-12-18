@@ -12,9 +12,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nagutos.nyaaandroid.R
 import com.nagutos.nyaaandroid.model.TorrentFile
 import com.nagutos.nyaaandroid.ui.theme.NyaaTheme
 
@@ -36,10 +40,12 @@ fun visibleFileRows(
 @Composable
 fun FileRowItem(row: FileRow, isOpen: Boolean, onToggle: () -> Unit) {
     val file = row.file
+    val folderState = stringResource(if (isOpen) R.string.folder_expanded else R.string.folder_collapsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = file.isDirectory, onClick = onToggle)
+            .semantics { if (file.isDirectory) stateDescription = folderState }
             .padding(vertical = 6.dp)
             .padding(start = (row.depth * 16).dp),
         verticalAlignment = Alignment.CenterVertically
