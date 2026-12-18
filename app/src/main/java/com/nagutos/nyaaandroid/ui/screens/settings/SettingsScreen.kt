@@ -3,7 +3,12 @@ package com.nagutos.nyaaandroid.ui.screens.settings
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import com.nagutos.nyaaandroid.alerts.alertsCanShow
 import com.nagutos.nyaaandroid.alerts.scheduleReleaseAlerts
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,6 +71,12 @@ fun SettingsScreen(
         }
     }
     val permissionDenied = stringResource(R.string.alerts_permission_denied)
+    // Checked again on each return to this screen: the user may have just changed it in Android.
+    var canShowAlerts by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        canShowAlerts = alertsCanShow(context)
+        onPauseOrDispose {}
+    }
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -242,6 +253,23 @@ fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Switch(checked = releaseAlerts, onCheckedChange = null)
+            }
+            if (releaseAlerts && !canShowAlerts) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.alerts_blocked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                TextButton(onClick = {
+                    val intent = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    }
+                    context.startActivity(intent)
+                }) { Text(stringResource(R.string.alerts_open_settings)) }
             }
             Spacer(modifier = Modifier.height(24.dp))
 

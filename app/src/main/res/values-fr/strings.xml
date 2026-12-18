@@ -196,4 +196,6 @@
     <string name="link_sukebei_off">Activez Sukebei dans les paramètres pour ouvrir ce lien.</string>
     <string name="cd_alerts_turn_off">Couper les alertes de %1$s</string>
     <string name="cd_alerts_turn_on">Activer les alertes de %1$s</string>
+    <string name="alerts_blocked">Android masque les notifications de l\'app : aucune alerte ne s\'affichera.</string>
+    <string name="alerts_open_settings">Ouvrir les réglages des notifications</string>
 </resources>

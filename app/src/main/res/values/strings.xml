@@ -193,4 +193,6 @@
     <string name="link_sukebei_off">Turn on Sukebei in the settings to open this link.</string>
     <string name="cd_alerts_turn_off">Turn off alerts for %1$s</string>
     <string name="cd_alerts_turn_on">Turn on alerts for %1$s</string>
+    <string name="alerts_blocked">Android is hiding this app\'s notifications: no alert will show.</string>
+    <string name="alerts_open_settings">Open notification settings</string>
 </resources>

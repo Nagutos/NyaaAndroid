@@ -54,6 +54,14 @@ fun scheduleReleaseAlerts(context: Context, enabled: Boolean) {
     workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
 }
 
+/** False when Android would hide alerts: notifications blocked for the app, or their channel off. */
+fun alertsCanShow(context: Context): Boolean {
+    val manager = NotificationManagerCompat.from(context)
+    if (!manager.areNotificationsEnabled()) return false
+    return Build.VERSION.SDK_INT < 26 ||
+        manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+}
+
 /** Nyaa numbers torrents in upload order; Sukebei ids carry a "sukebei-" prefix. */
 internal fun TorrentUI.number(): Long = id.substringAfterLast('-').toLongOrNull() ?: 0
 
