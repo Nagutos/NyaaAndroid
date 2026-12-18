@@ -75,7 +75,6 @@
     <string name="detail_files">Fichiers</string>
     <string name="detail_comments_header">Commentaires (%1$d)</string>
     <string name="detail_comments_empty">Aucun commentaire pour le moment.</string>
-    <string name="detail_share_message">Regarde ce torrent : %1$s\n\nLien : %2$s</string>
 
     <!-- Image viewer -->
     <string name="cd_zoom">Agrandissement</string>
