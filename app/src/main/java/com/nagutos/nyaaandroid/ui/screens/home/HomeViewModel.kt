@@ -156,6 +156,14 @@ class HomeViewModel @JvmOverloads constructor(
         onSearch("", "0_0", user = username)
     }
 
+    /** Shows [id]'s results, newest first, and returns its site; null if the search was deleted. */
+    suspend fun openSavedSearch(id: Int): NyaaSite? {
+        val search = repository.allSavedSearches.first().find { it.id == id } ?: return null
+        site = runCatching { NyaaSite.valueOf(search.site) }.getOrDefault(NyaaSite.NYAA)
+        onSearch(search.query, search.category, "id", "desc", search.filter, search.user)
+        return site
+    }
+
     fun nextPage() {
         currentPage++
         loadTorrents()

@@ -3,6 +3,8 @@ package com.nagutos.nyaaandroid
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.nagutos.nyaaandroid.data.local.entity.SavedSearch
+import com.nagutos.nyaaandroid.data.repository.FavoriteRepository
 import com.nagutos.nyaaandroid.data.repository.TorrentRepository
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.network.NyaaApiService
@@ -12,6 +14,7 @@ import com.nagutos.nyaaandroid.utils.ThemePreferences
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -133,5 +136,19 @@ class HomeViewModelTest {
         assertTrue(api.requests.receive().url.contains("p=2"))
         vm.previousPage()
         assertTrue(api.requests.receive().url.contains("p=1"))
+    }
+
+    @Test
+    fun `an alert opens its saved search, newest first, on its site`() = runTest(dispatcher) {
+        val vm = newViewModel(sukebeiEnabled = true)
+        api.requests.receive().answer.complete(page("index"))
+        val repository = FavoriteRepository(app)
+        repository.insertSavedSearch(SavedSearch(label = "alert", query = "show", category = "1_2", sort = "seeders", order = "asc", site = "SUKEBEI"))
+        val id = repository.allSavedSearches.first().single { it.label == "alert" }.id
+
+        assertEquals(NyaaSite.SUKEBEI, vm.openSavedSearch(id))
+        val url = api.requests.receive().url
+        assertTrue(url, url.startsWith("https://sukebei.nyaa.si/") && "q=show" in url && "s=id" in url && "o=desc" in url)
+        assertEquals(null, vm.openSavedSearch(-1)) // deleted since the alert
     }
 }

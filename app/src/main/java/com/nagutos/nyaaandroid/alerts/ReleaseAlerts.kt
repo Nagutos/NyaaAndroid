@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -35,6 +36,9 @@ import kotlinx.coroutines.flow.first
 private const val WORK_NAME = "release_alerts"
 private const val CHANNEL_ID = "release_alerts"
 private const val TAG = "ReleaseAlerts"
+
+/** Intent extra: the id of the saved search an alert opens. */
+const val EXTRA_SAVED_SEARCH = "com.nagutos.nyaaandroid.SAVED_SEARCH"
 
 /** Turns the periodic check of saved searches on or off. */
 fun scheduleReleaseAlerts(context: Context, enabled: Boolean) {
@@ -123,10 +127,18 @@ class ReleaseAlertWorker(context: Context, params: WorkerParameters) : Coroutine
             )
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
+        // One release opens its page, several open the search that found them.
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (fresh.size == 1) {
+            intent.action = Intent.ACTION_VIEW
+            intent.data = Uri.parse(fresh.single().detailUrl)
+        } else {
+            intent.putExtra(EXTRA_SAVED_SEARCH, search.id)
+        }
+        // One request code per search: with a shared one, every alert would open the latest intent.
         val open = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE
+            context, search.id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)

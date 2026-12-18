@@ -40,6 +40,7 @@ import com.nagutos.nyaaandroid.ui.screens.home.HomeScreen
 import com.nagutos.nyaaandroid.ui.screens.home.HomeViewModel
 import com.nagutos.nyaaandroid.model.NyaaSite
 import com.nagutos.nyaaandroid.model.detailUrlIn
+import com.nagutos.nyaaandroid.alerts.EXTRA_SAVED_SEARCH
 import com.nagutos.nyaaandroid.ui.screens.settings.SettingsScreen
 import com.nagutos.nyaaandroid.ui.theme.NyaaAndroidTheme
 import com.nagutos.nyaaandroid.utils.AppTheme
@@ -56,6 +57,8 @@ class MainActivity : ComponentActivity() {
     // The Nyaa link the app was opened with (a tapped or shared link), until it is shown.
     private var openedLink by mutableStateOf<String?>(null)
     private var openedWithText by mutableStateOf(false)
+    // The saved search a release alert opened, until it is shown.
+    private var openedSearchId by mutableStateOf<Int?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -63,6 +66,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readLink(intent: Intent) {
+        if (intent.hasExtra(EXTRA_SAVED_SEARCH)) {
+            openedSearchId = intent.getIntExtra(EXTRA_SAVED_SEARCH, 0)
+            return
+        }
         val text = intent.dataString ?: intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         openedLink = detailUrlIn(text)
         openedWithText = openedLink == null
@@ -345,6 +352,17 @@ class MainActivity : ComponentActivity() {
                                 }
                                 openDetail(link)
                                 openedLink = null
+                            }
+                            LaunchedEffect(openedSearchId) {
+                                val id = openedSearchId ?: return@LaunchedEffect
+                                openedSearchId = null
+                                val site = homeViewModel.openSavedSearch(id) ?: return@LaunchedEffect
+                                // Persisted so the site tab matches (alerts skip Sukebei while it is off).
+                                themePreferences.setSite(site)
+                                navController.navigate(Screen.Search.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                                    launchSingleTop = true
+                                }
                             }
                         }
                     }
