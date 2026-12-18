@@ -6,22 +6,14 @@ import android.text.Spanned
 import android.content.Context
 import android.view.View
 import android.widget.TextView
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.nagutos.nyaaandroid.R
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin
@@ -44,9 +36,6 @@ import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.LinkResolverDef
 import io.noties.markwon.image.ImageSizeResolverDef
 import io.noties.markwon.image.AsyncDrawableSpan
-import me.saket.telephoto.zoomable.coil.ZoomableAsyncImage
-import me.saket.telephoto.zoomable.rememberZoomableImageState
-import me.saket.telephoto.zoomable.rememberZoomableState
 
 // Enable the display of images in tables in descriptions
 
@@ -69,6 +58,12 @@ fun MarkdownText(
     }
     // Parse once per text, not on every update of the view.
     val spanned = remember(markdown, markwon) { markwon.toMarkdown(sanitizeNyaaMarkdown(markdown)) }
+    // The viewer swipes through every image of this text, in reading order.
+    val images = remember(spanned) {
+        spanned.getSpans(0, spanned.length, AsyncDrawableSpan::class.java)
+            .sortedBy { spanned.getSpanStart(it) }
+            .map { it.drawable.destination }
+    }
 
     Box(modifier = modifier) {
         AndroidView(
@@ -96,7 +91,11 @@ fun MarkdownText(
             }
         )
         selectedImageUrl?.let { url ->
-            FullScreenImageDialog(url = url, onDismiss = { selectedImageUrl = null })
+            ImageViewer(
+                urls = images.ifEmpty { listOf(url) },
+                startIndex = images.indexOf(url).coerceAtLeast(0),
+                onDismiss = { selectedImageUrl = null }
+            )
         }
     }
 }
@@ -189,59 +188,6 @@ private fun buildMarkwon(context: Context, colorScheme: ColorScheme): Markwon {
         })
         .build()
 }
-
-@Composable
-fun FullScreenImageDialog(url: String, onDismiss: () -> Unit) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        val context = LocalContext.current
-        // Telephoto handles pinch-zoom, double-tap-to-zoom, pan, fling and sub-sampling of
-        // large images out of the box — no need to reimplement gesture math ourselves.
-        val zoomableState = rememberZoomableState()
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.95f)),
-            contentAlignment = Alignment.Center
-        ) {
-            ZoomableAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(proxifyImageUrl(url))
-                    .crossfade(true)
-                    .build(),
-                contentDescription = stringResource(R.string.cd_zoom),
-                state = rememberZoomableImageState(zoomableState),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                // A single tap dismisses only when the image is at its resting (un-zoomed) scale.
-                onClick = {
-                    val zoom = zoomableState.zoomFraction
-                    if (zoom == null || zoom == 0f) onDismiss()
-                }
-            )
-
-            Surface(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 48.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.DarkGray.copy(alpha = 0.8f)
-            ) {
-                Text(
-                    text = stringResource(R.string.action_close),
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-                )
-            }
-        }
-    }
-}
-
 
 /**
  * Rewrite an image URL to go through Jetpack Photon (`i0.wp.com`), the same proxy Nyaa's web

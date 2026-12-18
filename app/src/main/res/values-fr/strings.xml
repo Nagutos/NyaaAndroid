@@ -204,4 +204,9 @@
     <string name="alerts_mute">Couper les alertes</string>
     <string name="alerts_unmute">Activer les alertes</string>
     <string name="cd_alerts_muted">Alertes coupées</string>
+    <string name="image_share">Partager l\'image</string>
+    <string name="image_save">Enregistrer dans la galerie</string>
+    <string name="image_saved">Image enregistrée dans Images/NyaaAndroid</string>
+    <string name="image_save_failed">Impossible d\'enregistrer l\'image</string>
+    <string name="image_load_failed">Impossible de charger l\'image</string>
 </resources>

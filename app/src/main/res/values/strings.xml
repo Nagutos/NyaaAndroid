@@ -201,4 +201,9 @@
     <string name="alerts_mute">Turn off alerts</string>
     <string name="alerts_unmute">Turn on alerts</string>
     <string name="cd_alerts_muted">Alerts off</string>
+    <string name="image_share">Share the image</string>
+    <string name="image_save">Save to the gallery</string>
+    <string name="image_saved">Image saved in Pictures/NyaaAndroid</string>
+    <string name="image_save_failed">Could not save the image</string>
+    <string name="image_load_failed">Could not load the image</string>
 </resources>
