@@ -185,4 +185,7 @@
     <string name="subcategory_videos">Videos</string>
     <string name="folder_expanded">Expanded</string>
     <string name="folder_collapsed">Collapsed</string>
+    <string name="copied">Copied</string>
+    <string name="action_copy_magnet">Copy the magnet link</string>
+    <string name="action_copy_hash">Copy the hash</string>
 </resources>

@@ -188,4 +188,7 @@
     <string name="subcategory_videos">Vidéos</string>
     <string name="folder_expanded">Ouvert</string>
     <string name="folder_collapsed">Fermé</string>
+    <string name="copied">Copié</string>
+    <string name="action_copy_magnet">Copier le lien magnet</string>
+    <string name="action_copy_hash">Copier le hash</string>
 </resources>

@@ -1,6 +1,10 @@
 package com.nagutos.nyaaandroid.ui.screens.detail
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -9,6 +13,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -146,6 +153,9 @@ fun TorrentDetailView(
     // storage or any remote/cloud provider they have on the device — with no storage
     // permission. We stash the source URL until the destination URI comes back; saveable because
     // the activity can be recreated while the picker is open.
+    val copiedMessage = stringResource(R.string.copied)
+    val copyHashLabel = stringResource(R.string.action_copy_hash)
+    val copyMagnetLabel = stringResource(R.string.action_copy_magnet)
     val savedMessage = stringResource(R.string.download_torrent_saved)
     val errorMessage = stringResource(R.string.download_torrent_error)
     var pendingTorrentUrl by rememberSaveable { mutableStateOf<String?>(null) }
@@ -250,7 +260,15 @@ fun TorrentDetailView(
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .combinedClickable(
+                                    onClickLabel = copyHashLabel,
+                                    onLongClickLabel = copyHashLabel,
+                                    onClick = { copyToClipboard(context, "hash", detail.infoHash, copiedMessage) },
+                                    onLongClick = { copyToClipboard(context, "hash", detail.infoHash, copiedMessage) }
+                                )
                         ) {
                             Text(
                                 text = stringResource(R.string.detail_hash, detail.infoHash),
@@ -279,26 +297,38 @@ fun TorrentDetailView(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink))
-                                    context.startActivity(intent)
-                                } catch (_: ActivityNotFoundException) {
-                                    Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
+                        if (detail.magnetLink.isNotBlank()) {
+                            // A Surface rather than a Button: a Button has no long press.
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .combinedClickable(
+                                        role = Role.Button,
+                                        onLongClickLabel = copyMagnetLabel,
+                                        onLongClick = { copyToClipboard(context, "magnet", detail.magnetLink, copiedMessage) },
+                                        onClick = {
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(detail.magnetLink)))
+                                            } catch (_: ActivityNotFoundException) {
+                                                Toast.makeText(context, R.string.magnet_no_app, Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    )
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                ) {
+                                    Icon(Icons.Default.Download, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(stringResource(R.string.action_open_magnet), style = MaterialTheme.typography.labelLarge)
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(vertical = 12.dp)
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(stringResource(R.string.action_open_magnet))
+                            }
                         }
                         if (detail.torrentFile.isNotBlank()) {
                             Button(
@@ -432,6 +462,12 @@ fun TorrentDetailView(
 }
 
 private val MAX_CONTENT_WIDTH = 840.dp
+
+private fun copyToClipboard(context: Context, label: String, text: String, copiedMessage: String) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
+    // Android 13+ confirms a copy itself.
+    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+}
 
 /**
  * Nyaa's ".torrent" links are stored relative (e.g. "/download/1234.torrent" or
