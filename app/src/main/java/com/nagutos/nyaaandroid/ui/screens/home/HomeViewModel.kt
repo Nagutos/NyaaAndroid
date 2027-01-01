@@ -127,7 +127,14 @@ class HomeViewModel @JvmOverloads constructor(
     }
 
     fun saveSearch(search: SavedSearch) {
-        viewModelScope.launch { repository.insertSavedSearch(search) }
+        viewModelScope.launch {
+            // New settings find other torrents: alerts start over, or old torrents would count as new.
+            val old = repository.allSavedSearches.first().find { it.id == search.id }
+            if (old != null && old.copy(label = search.label) != search) {
+                ThemePreferences(getApplication()).clearLastSeenRelease(search.id)
+            }
+            repository.insertSavedSearch(search)
+        }
     }
 
     fun toggleSearchAlerts(search: SavedSearch) {

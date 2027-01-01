@@ -151,4 +151,24 @@ class HomeViewModelTest {
         assertTrue(url, url.startsWith("https://sukebei.nyaa.si/") && "q=show" in url && "s=id" in url && "o=desc" in url)
         assertEquals(null, vm.openSavedSearch(-1)) // deleted since the alert
     }
+
+    @Test
+    fun `replacing a saved search starts its alerts over, renaming it does not`() = runTest(dispatcher) {
+        val vm = newViewModel()
+        api.requests.receive().answer.complete(page("index"))
+        val repository = FavoriteRepository(app)
+        repository.insertSavedSearch(SavedSearch(label = "rare", query = "rare show", category = "0_0"))
+        val saved = repository.allSavedSearches.first().single { it.label == "rare" }
+        preferences.setLastSeenRelease(saved.id, 42)
+
+        val renamed = saved.copy(label = "renamed")
+        vm.saveSearch(renamed)
+        repository.allSavedSearches.first { searches -> renamed in searches }
+        assertEquals(42L, preferences.lastSeenRelease(saved.id))
+
+        val replaced = renamed.copy(query = "popular show")
+        vm.saveSearch(replaced)
+        repository.allSavedSearches.first { searches -> replaced in searches }
+        assertEquals(null, preferences.lastSeenRelease(saved.id))
+    }
 }
