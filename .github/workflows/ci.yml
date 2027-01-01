@@ -1,11 +1,10 @@
 name: CI
 
+# Pushes to master are tested by release.yml, which also signs the APK.
 on:
-  push:
-    branches: [master]
   pull_request:
 
-# A new push to the same branch cancels the run it makes obsolete.
+# A new push to the same pull request cancels the run it makes obsolete.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

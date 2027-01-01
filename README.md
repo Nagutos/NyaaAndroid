@@ -120,9 +120,13 @@ The APK is written to `app/build/outputs/apk/debug/`.
 
 ## Publishing a release
 
-Set `versionName` (and a higher `versionCode`) in `app/build.gradle.kts`, commit, then push a
-tag with the same name, e.g. `git tag 1.2.0 && git push origin 1.2.0`. The `Release` workflow
-builds the APK, signs it and publishes it as a GitHub release.
+Every push to `master` runs the `Release` workflow, which tests the app and builds a signed APK.
+Download it from the run's page, under *Artifacts* (kept 90 days).
+
+To publish a version, set `versionName` (and a higher `versionCode`) in `app/build.gradle.kts`,
+describe it in [`CHANGELOG.md`](CHANGELOG.md), commit, then push a tag with the same name, e.g.
+`git tag 1.2.0 && git push origin 1.2.0`. The same workflow then publishes the signed APK as a
+GitHub release, with that section of the changelog as its notes.
 
 It needs four repository secrets, from the key that signed every earlier release (an APK signed
 with another key cannot update an installed copy, so the workflow refuses to publish it):
