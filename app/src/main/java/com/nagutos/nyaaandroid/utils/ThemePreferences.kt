@@ -114,6 +114,10 @@ class ThemePreferences(private val context: Context) {
     suspend fun setLastSeenRelease(searchId: Int, torrentNumber: Long) {
         context.dataStore.edit { preferences -> preferences[lastSeenKey(searchId)] = torrentNumber }
     }
+
+    suspend fun clearLastSeenRelease(searchId: Int) {
+        context.dataStore.edit { preferences -> preferences.remove(lastSeenKey(searchId)) }
+    }
 }
 
 /**
