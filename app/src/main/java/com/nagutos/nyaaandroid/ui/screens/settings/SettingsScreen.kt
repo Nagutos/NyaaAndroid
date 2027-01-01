@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nagutos.nyaaandroid.R
@@ -60,6 +61,7 @@ fun SettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val currentLanguage by themePreferences.languageFlow.collectAsState(initial = AppLanguage.SYSTEM)
     val sukebeiEnabled by themePreferences.sukebeiEnabledFlow.collectAsState(initial = false)
 
@@ -117,10 +119,10 @@ fun SettingsScreen(
                 repository.importBackup(parseBackup(text.decodeToString()))
             }.getOrNull()
             val message = if (added == null) importError
-                else context.getString(
+                else resources.getString(
                     R.string.backup_imported,
-                    context.resources.getQuantityString(R.plurals.backup_favorites, added.first, added.first),
-                    context.resources.getQuantityString(R.plurals.backup_searches, added.second, added.second)
+                    resources.getQuantityString(R.plurals.backup_favorites, added.first, added.first),
+                    resources.getQuantityString(R.plurals.backup_searches, added.second, added.second)
                 )
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }

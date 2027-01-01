@@ -71,6 +71,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -127,6 +128,7 @@ fun AdvancedSearchDialog(
     // The saved search being renamed; null when the dialog saves a new one.
     var renamingId by rememberSaveable { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     val submit = {
         onSearch(query, selectedCategory, selectedSort, if (isDescending) "desc" else "asc", selectedFilter, uploader)
@@ -335,7 +337,7 @@ fun AdvancedSearchDialog(
                                         filter = selectedFilter,
                                         user = uploader.trim()
                                     ))
-                                    Toast.makeText(context, context.getString(R.string.search_filter_updated, saved.label), Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, resources.getString(R.string.search_filter_updated, saved.label), Toast.LENGTH_SHORT).show()
                                 }
                             } else null,
                             onToggleAlerts = { onToggleAlerts?.invoke(saved) },
